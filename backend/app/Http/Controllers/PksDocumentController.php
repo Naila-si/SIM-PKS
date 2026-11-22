@@ -297,6 +297,8 @@ class PksDocumentController extends Controller
             $templateProcessor->setValue('nama_mitra', htmlspecialchars($doc->mitra->nama_mitra ?? '', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('alamat_mitra', htmlspecialchars($doc->mitra->alamat_mitra ?? '', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('nama_pengelola', htmlspecialchars($doc->mitra->nama_pengelola ?? '', ENT_QUOTES, 'UTF-8'));
+            $templateProcessor->setValue('jabatan_pengelola', htmlspecialchars($doc->mitra->jabatan ?? '', ENT_QUOTES, 'UTF-8'));
+            $templateProcessor->setValue('kontak_pengelola', htmlspecialchars($doc->mitra->no_hp_pengelola ?? '', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('nomor_pks', htmlspecialchars($doc->nomor_pks ?? '-', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('tanggal_mulai', $doc->tanggal_mulai);
             $templateProcessor->setValue('tanggal_berakhir', $doc->tanggal_berakhir);
