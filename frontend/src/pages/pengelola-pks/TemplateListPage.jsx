@@ -43,17 +43,25 @@ export const TemplateListPage = () => {
   const fetchTemplates = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/pks-templates');
+      const token = localStorage.getItem('pks_token');
+      const res = await fetch('/api/pks-templates', {
+        headers: {
+          Accept: 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      if (!res.ok) {
+        setTemplates([]);
+        return;
+      }
       const data = await res.json();
-      
-      const userRole = user?.role?.toLowerCase() || '';
-      let validData = data || [];
+      let validData = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
       
       if (userRole === 'pengelola_pks' || userRole === 'pengelola') {
         validData = validData.filter(item => {
           const docBidang = (item.bidang || '').toLowerCase();
-          const myBidang = (user?.bidang || '').toLowerCase();
-          return docBidang === myBidang;
+          const currentBidang = (user?.bidang || '').toLowerCase();
+          return !currentBidang || docBidang === currentBidang;
         });
       }
       
@@ -185,7 +193,7 @@ export const TemplateListPage = () => {
           <p className="text-xs text-slate-400 p-8 col-span-full text-center">Belum ada template PKS yang diunggah.</p>
         ) : (
           templates.filter(t => t.kategori_template === 'PKS').map(t => (
-            <div key={t.templateId} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div key={t.template_id || t.templateId} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex justify-between items-start mb-3">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#00529C] flex items-center justify-center">
@@ -251,7 +259,7 @@ export const TemplateListPage = () => {
           <p className="text-xs text-slate-400 p-8 col-span-full text-center">Belum ada template Adendum yang diunggah.</p>
         ) : (
           templates.filter(t => t.kategori_template === 'Adendum').map(t => (
-            <div key={t.templateId} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div key={t.template_id || t.templateId} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex justify-between items-start mb-3">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#00529C] flex items-center justify-center">

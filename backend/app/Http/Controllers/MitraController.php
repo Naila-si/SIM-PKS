@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Mitra;
 use Illuminate\Http\Request;
+use App\Traits\HandlesBidangAuthorization;
 
 class MitraController extends Controller
 {
+    use HandlesBidangAuthorization;
+
     public function index(Request $request)
     {
         $inReviewStatuses = [
@@ -36,8 +39,19 @@ class MitraController extends Controller
             }
         ]);
 
-        if ($request->filled('bidang')) {
-            $query->where('bidang', $request->bidang);
+        $authUser = $request->user();
+        if ($authUser && in_array(strtolower($authUser->role), ['pengelola_pks', 'pengelola']) && !empty($authUser->bidang)) {
+            $allowedVariants = self::getBidangVariants($authUser->bidang);
+            if (!empty($allowedVariants)) {
+                $query->whereIn('bidang', $allowedVariants);
+            }
+        } elseif ($request->filled('bidang')) {
+            $variants = self::getBidangVariants($request->bidang);
+            if (!empty($variants)) {
+                $query->whereIn('bidang', $variants);
+            } else {
+                $query->where('bidang', $request->bidang);
+            }
         }
 
         // Dukungan Pagination jika diminta (PERF-01)
@@ -157,6 +171,19 @@ class MitraController extends Controller
         ]);
 
         $mitra->update($validated);
+
+        // Reset cache berkas draf pada PKS berstatus Draf/Revisi milik mitra ini agar unduh ulang memakai data mitra terbaru
+        if ($request->hasAny(['nama_mitra', 'nama_pengelola', 'jabatan', 'no_hp_pengelola', 'email_pengelola', 'alamat_mitra'])) {
+            $mitra->pksDocuments()
+                ->where(function ($q) {
+                    $q->whereIn('status_persetujuan', ['Draft', 'Draf'])
+                      ->orWhere('status_persetujuan', 'like', '%Revisi%');
+                })
+                ->whereNotNull('url_berkas')
+                ->where('url_berkas', 'like', 'pks_drafts/%')
+                ->update(['url_berkas' => null]);
+        }
+
         return response()->json($mitra);
     }
 

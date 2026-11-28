@@ -58,7 +58,8 @@ export const DashboardPengelola = () => {
       // Filter khusus bidang pengelola ini
       let filteredPks = allPks.filter(p => matchesBidang(p.bidang, userBidang));
       let filteredAdendum = allAdendum.filter(ad => {
-        const docBidang = ad.pksDocument?.bidang || ad.pks?.bidang || ad.bidang || '';
+        const pksDoc = ad.pks_document || ad.pksDocument || ad.pks;
+        const docBidang = pksDoc?.bidang || ad.bidang || '';
         return matchesBidang(docBidang, userBidang);
       });
       let filteredTemplates = allTemplates.filter(t => matchesBidang(t.bidang, userBidang));
@@ -132,7 +133,8 @@ export const DashboardPengelola = () => {
   // 2. Berkas disetujui Pimpinan, menunggu scan & upload PDF final oleh Pengelola
   const pksWaitingFinalUpload = pksList.filter(p => {
     const st = p.statusPersetujuan || p.status_persetujuan || '';
-    return st === 'Disetujui Pimpinan' || (st === 'Disetujui' && (!p.file_scan && !p.statusDokumen));
+    const hasFinal = (p.url_berkas || '').startsWith('pks_finals/') || p.statusDokumen === 'Sudah Diunggah' || !!p.file_scan;
+    return st === 'Disetujui Pimpinan' || (st === 'Disetujui' && !hasFinal);
   });
 
   const totalWaitingUpload = pksWaitingFinalUpload.length;
@@ -144,8 +146,18 @@ export const DashboardPengelola = () => {
     return stPks === 'Aktif' || stPers === 'Disetujui';
   });
 
+  const isPksMasaBerlakuEligible = (p) => {
+    const statusPks = (p.statusPks || p.status_pks || '').toLowerCase();
+    const statusPers = (p.statusPersetujuan || p.status_persetujuan || '').toLowerCase();
+    if (['tidak dilanjutkan', 'dihentikan', 'draf', 'draft'].includes(statusPks)) {
+      return false;
+    }
+    return statusPers === 'disetujui' || ['aktif', 'segera berakhir', 'telah berakhir', 'berakhir'].includes(statusPks);
+  };
+
   // 4. PKS Mendekati Jatuh Tempo (<= 30 hari)
   const expiringPksList = pksList.filter(p => {
+    if (!isPksMasaBerlakuEligible(p)) return false;
     const tgl = p.tanggalBerakhir || p.tanggal_berakhir;
     if (!tgl) return false;
     const end = new Date(tgl);
@@ -160,7 +172,7 @@ export const DashboardPengelola = () => {
     unifiedTasks.push({
       id: p.pksId || p.id,
       tipe: 'PKS',
-      nomor: p.nomorPKS || p.nomor_pks || 'Draf PKS',
+      nomor: p.nomorPKS || p.nomor_pks || '-',
       mitra: p.perusahaan || p.mitra?.nama_perusahaan || p.mitra?.nama_mitra || 'Mitra',
       petugas: p.pembuat?.nama || p.user?.nama || 'Petugas JR',
       tanggal: p.created_at || p.createdAt || new Date().toISOString(),
@@ -170,12 +182,13 @@ export const DashboardPengelola = () => {
   });
 
   adendumPendingVerification.forEach(ad => {
+    const pksDoc = ad.pks_document || ad.pksDocument || ad.pks;
     unifiedTasks.push({
       id: ad.adendumId || ad.id,
       tipe: 'Adendum',
-      nomor: ad.nomorAdendum || ad.nomor_adendum || `Adendum #${ad.id || ad.adendumId}`,
-      mitra: ad.pksDocument?.mitra?.nama_perusahaan || ad.pks?.mitra?.nama_perusahaan || 'Mitra PKS',
-      petugas: ad.user?.nama || 'Petugas JR',
+      nomor: ad.nomorAdendum || ad.nomor_adendum || '-',
+      mitra: pksDoc?.mitra?.nama_mitra || pksDoc?.mitra?.nama_perusahaan || 'Mitra PKS',
+      petugas: ad.pembuat?.nama || ad.pembuat?.nama_pengguna || ad.user?.nama || 'Petugas JR',
       tanggal: ad.created_at || ad.createdAt || new Date().toISOString(),
       status: ad.statusPersetujuan || ad.status_persetujuan,
       actionType: 'verifikasi'
@@ -186,7 +199,7 @@ export const DashboardPengelola = () => {
     unifiedTasks.push({
       id: p.pksId || p.id,
       tipe: 'PKS',
-      nomor: p.nomorPKS || p.nomor_pks || 'Draf PKS',
+      nomor: p.nomorPKS || p.nomor_pks || '-',
       mitra: p.perusahaan || p.mitra?.nama_perusahaan || p.mitra?.nama_mitra || 'Mitra',
       petugas: p.pembuat?.nama || 'Petugas JR',
       tanggal: p.updated_at || p.updatedAt || new Date().toISOString(),
@@ -203,8 +216,9 @@ export const DashboardPengelola = () => {
     return true; // 'semua_antrean'
   });
 
-  // Radar Jatuh Tempo (sorted by urgency, <= 60 days)
+  // Radar Jatuh Tempo (sorted by urgency, <= 60 days, hanya PKS aktif/disetujui)
   const radarExpiringList = pksList
+    .filter(isPksMasaBerlakuEligible)
     .map(p => {
       const tgl = p.tanggalBerakhir || p.tanggal_berakhir;
       if (!tgl) return null;
@@ -572,7 +586,7 @@ export const DashboardPengelola = () => {
                   >
                     <div className="space-y-0.5">
                       <p className="font-extrabold text-slate-900 text-xs">
-                        {p.perusahaan || p.mitra?.nama_perusahaan || 'Mitra PKS'}
+                        {p.perusahaan || p.mitra?.nama_perusahaan || p.mitra?.nama_mitra || 'Mitra PKS'}
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {p.nomorPKS || p.nomor_pks || 'Draf'} • Selesai: {p.endDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}

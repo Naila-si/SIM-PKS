@@ -46,28 +46,38 @@ export const ModalUbahAdendum = ({ isOpen, adendumId, adendumData, pksData, onCl
     }
   }, [isOpen, adendumId, adendumData]);
 
-  const populateForm = (data) => {
-    if (!data || typeof data !== 'object') return;
-    setTanggalAdendum(
-      data.tanggalAdendum ? data.tanggalAdendum.split('T')[0] :
-      (data.created_at ? data.created_at.split('T')[0] : 
-      (data.createdAt ? data.createdAt.split('T')[0] : 
-      (data.tanggalMulai ? data.tanggalMulai.split('T')[0] : '')))
-    );
-    setJudulAdendum(data.judulAdendum || data.ruangLingkupPerubahan || 'Adendum PKS');
-    setIsiPerubahan(data.ruangLingkupPerubahan || data.isiPerubahan || data.catatan || '');
-    setTanggalBerlaku(data.tanggalMulai ? data.tanggalMulai.split('T')[0] : (data.tanggal_mulai ? data.tanggal_mulai.split('T')[0] : ''));
-    setTanggalBerakhir(data.tanggalBerakhir ? data.tanggalBerakhir.split('T')[0] : (data.tanggal_berakhir ? data.tanggal_berakhir.split('T')[0] : ''));
-    setCatatan(data.catatanRevisi || data.catatan || data.catatanInternal || '');
+  const populateForm = (rawInput) => {
+    if (!rawInput || typeof rawInput !== 'object') return;
+    const data = rawInput.raw && typeof rawInput.raw === 'object' ? { ...rawInput.raw, ...rawInput } : rawInput;
+    const rawTglAd = data.tanggalAdendum || data.tanggal_adendum || data.created_at || data.createdAt || data.tanggalMulai || data.tanggal_mulai || '';
+    const rawTglMulai = data.tanggalMulai || data.tanggal_mulai || data.tanggal_berlaku_mulai || '';
+    const rawTglAkhir = data.tanggalBerakhir || data.tanggal_berakhir || data.tanggal_berakhir_baru || '';
+
+    setTanggalAdendum(rawTglAd ? String(rawTglAd).split('T')[0] : '');
+    setJudulAdendum(data.judulAdendum || data.judul_adendum || data.ruangLingkupPerubahan || data.isi_perubahan || 'Adendum PKS');
+    setIsiPerubahan(data.ruangLingkupPerubahan || data.ruang_lingkup_perubahan || data.isiPerubahan || data.isi_perubahan || data.catatan || '');
+    setTanggalBerlaku(rawTglMulai ? String(rawTglMulai).split('T')[0] : '');
+    setTanggalBerakhir(rawTglAkhir ? String(rawTglAkhir).split('T')[0] : '');
+    setCatatan(data.catatanRevisi || data.catatan_revisi || data.catatan || data.catatanInternal || '');
   };
 
   if (!isOpen) return null;
 
-  const activePks = adendum?.pksDocument || adendum?.pks || pksData || {};
+  const activePks = adendum?.pks_document || adendum?.pksDocument || adendum?.pks || pksData || {};
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+
+    const startRef = tanggalBerlaku || tanggalAdendum;
+    if (startRef && tanggalBerakhir) {
+      const diffDays = Math.ceil((new Date(tanggalBerakhir).getTime() - new Date(startRef).getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays < 30) {
+        setErrorMsg(`Tanggal Berakhir Adendum minimal harus 30 hari (1 bulan) dari Tanggal Mulai/Adendum. Selisih saat ini: ${diffDays > 0 ? diffDays : 0} hari.`);
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     try {

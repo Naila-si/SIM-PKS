@@ -64,6 +64,12 @@ export const UserListPage = () => {
   const [roleFilter, setRoleFilter] = useState('Semua Peran');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery, roleFilter, statusFilter]);
 
   // Modals & Popovers
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -431,7 +437,9 @@ export const UserListPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredUsers.map((item) => {
+                {filteredUsers
+                  .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+                  .map((item) => {
                   const roleConf = ROLE_CONFIG[item.role] || {
                     label: item.jabatan || item.role,
                     bg: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -656,12 +664,44 @@ export const UserListPage = () => {
           </div>
         )}
 
-        {/* Footer info */}
+        {/* Footer info & Pagination */}
         <div className="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-medium">
           <p>
-            Menampilkan <span className="font-bold text-slate-800">{filteredUsers.length}</span> dari{' '}
-            <span className="font-bold text-slate-800">{totalUsers}</span> pengguna terdaftar
+            Menampilkan{' '}
+            <span className="font-bold text-slate-800">
+              {filteredUsers.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1}
+            </span>
+            {' - '}
+            <span className="font-bold text-slate-800">
+              {Math.min(currentPage * itemsPerPage, filteredUsers.length)}
+            </span>{' '}
+            dari <span className="font-bold text-slate-800">{filteredUsers.length}</span> pengguna
+            {filteredUsers.length !== totalUsers ? ` (total ${totalUsers} terdaftar)` : ''}
           </p>
+
+          {Math.ceil(filteredUsers.length / itemsPerPage) > 1 && (
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4 text-slate-600" />
+              </button>
+              <span className="text-xs font-bold text-slate-700 px-2">
+                Halaman {currentPage} / {Math.ceil(filteredUsers.length / itemsPerPage)}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage >= Math.ceil(filteredUsers.length / itemsPerPage)}
+                onClick={() => setCurrentPage((p) => Math.min(Math.ceil(filteredUsers.length / itemsPerPage), p + 1))}
+                className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <ChevronRight className="w-4 h-4 text-slate-600" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

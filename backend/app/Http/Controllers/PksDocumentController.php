@@ -195,13 +195,22 @@ class PksDocumentController extends Controller
                 'nama_mitra' => $validated['mitra']['nama_perusahaan'] ?? $doc->mitra->nama_mitra,
                 'alamat_mitra' => $validated['mitra']['alamat'] ?? $doc->mitra->alamat_mitra,
                 'nama_pengelola' => $validated['mitra']['penanggung_jawab'] ?? $doc->mitra->nama_pengelola,
-                'jabatan_pengelola' => $validated['mitra']['jabatan'] ?? $doc->mitra->jabatan_pengelola,
-                'kontak_pengelola' => $validated['mitra']['telepon'] ?? $doc->mitra->kontak_pengelola,
+                'jabatan' => $validated['mitra']['jabatan'] ?? $doc->mitra->jabatan,
+                'no_hp_pengelola' => $validated['mitra']['telepon'] ?? $doc->mitra->no_hp_pengelola,
                 'email_pengelola' => $validated['mitra']['email'] ?? $doc->mitra->email_pengelola,
             ]);
         }
 
-        return response()->json($doc, 200);
+        // Reset cache berkas draf agar unduh berikutnya men-generate ulang .docx dengan data terbaru
+        if ((!empty($pksData) || isset($validated['mitra'])) && $doc->url_berkas && str_starts_with($doc->url_berkas, 'pks_drafts/')) {
+            $oldDraftPath = self::resolveSecureFilePath($doc->url_berkas);
+            if ($oldDraftPath && file_exists($oldDraftPath)) {
+                @unlink($oldDraftPath);
+            }
+            $doc->update(['url_berkas' => null]);
+        }
+
+        return response()->json($doc->load('mitra'), 200);
     }
 
     public function destroy(Request $request, $id)
@@ -315,7 +324,9 @@ class PksDocumentController extends Controller
             
             $templateProcessor->saveAs($outputPath);
             
-            $doc->update(['url_berkas' => 'pks_drafts/' . $fileName]);
+            if (!str_starts_with((string)$doc->url_berkas, 'pks_finals/')) {
+                $doc->update(['url_berkas' => 'pks_drafts/' . $fileName]);
+            }
             
             return response()->download($outputPath, $fileName, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -344,7 +355,7 @@ class PksDocumentController extends Controller
         }
 
         $url = $doc->url_berkas;
-        if (!$url) {
+        if (!$url || str_starts_with((string)$url, 'pks_finals/')) {
             return response()->json(['success' => false, 'message' => 'Berkas draf PKS belum dibuat. Silakan generate draf terlebih dahulu.'], 404);
         }
 
@@ -370,15 +381,11 @@ class PksDocumentController extends Controller
         $authUser = $request->user();
         $userRole = strtolower((string)($authUser->role ?? ''));
 
-        // Otorisasi Penghentian PKS (SEC-RBAC-03)
-        $isAdmin = in_array($userRole, ['admin_utama', 'admin']);
-        $isCreator = ($authUser && $doc->pengguna_id && $authUser->pengguna_id == $doc->pengguna_id);
-        $isAuthorizedPengelola = in_array($userRole, ['pengelola_pks', 'pengelola']) && self::isUserAuthorizedForBidang($authUser, $doc->bidang);
-
-        if (!$isAdmin && !$isCreator && !$isAuthorizedPengelola) {
+        // Otorisasi Penghentian PKS: Hanya Petugas JR (SEC-RBAC-03)
+        if (!in_array($userRole, ['petugas', 'petugas_jr'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Anda tidak memiliki hak otorisasi untuk menghentikan dokumen PKS ini.'
+                'message' => 'Hanya Petugas JR yang berhak menghentikan kerja sama PKS ini.'
             ], 403);
         }
 
@@ -475,5 +482,106 @@ class PksDocumentController extends Controller
 
         $downloadName = 'Surat_Penghentian_PKS_' . ($doc->pks_id) . '.pdf';
         return response()->download($filePath, $downloadName);
+    }
+
+    /**
+     * Unggah Dokumen Final PKS (Scan Tanda Tangan Basah) (POST /api/pks-documents/{id}/upload-final)
+     */
+    public function uploadFinal(Request $request, $id)
+    {
+        $doc = PksDocument::find($id);
+        if (!$doc) {
+            return response()->json(['success' => false, 'message' => 'Dokumen PKS tidak ditemukan.'], 404);
+        }
+
+        $authUser = $request->user();
+        $userRole = strtolower((string)($authUser->role ?? ''));
+        if (!in_array($userRole, ['pengelola_pks', 'pengelola', 'admin_utama', 'admin'])) {
+            return response()->json(['success' => false, 'message' => 'Hanya Pengelola PKS atau Administrator yang berwenang mengunggah dokumen final.'], 403);
+        }
+
+        if (in_array($userRole, ['pengelola_pks', 'pengelola']) && !empty($authUser->bidang)) {
+            if (!self::isUserAuthorizedForBidang($authUser, $doc->bidang)) {
+                return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak untuk mengunggah dokumen di luar bidang Anda.'], 403);
+            }
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'file' => 'required|file|mimes:pdf|max:10240',
+        ], [
+            'file.required' => 'Berkas fisik dokumen final wajib diunggah.',
+            'file.mimes' => 'Format berkas dokumen final harus berupa PDF.',
+            'file.max' => 'Ukuran berkas maksimal adalah 10MB.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        try {
+            $file = $request->file('file');
+            $extension = $file->getClientOriginalExtension() ?: 'pdf';
+            $fileName = 'Final_PKS_' . $id . '_' . time() . '.' . $extension;
+
+            $destinationDir = storage_path('app/private/pks_finals');
+            if (!file_exists($destinationDir)) {
+                mkdir($destinationDir, 0755, true);
+            }
+            $file->move($destinationDir, $fileName);
+
+            $doc->update([
+                'url_berkas' => 'pks_finals/' . $fileName,
+            ]);
+
+            $uploaderId = $authUser ? $authUser->pengguna_id : ($doc->pengguna_id ?? 1);
+            \App\Models\PksApproval::create([
+                'pks_id' => $doc->pks_id,
+                'pengguna_id' => $uploaderId,
+                'status_aksi' => 'Dokumen Final Scan Diunggah',
+                'catatan' => 'Dokumen fisik PKS yang telah ditandatangani berhasil diunggah.',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Dokumen final PKS berhasil diunggah.',
+                'data' => $doc->fresh(['mitra', 'pengguna', 'riwayat_persetujuan.user', 'adendums']),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal mengunggah berkas: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Unduh Dokumen Final PKS secara aman & terautentikasi (GET /api/pks-documents/{id}/download-final)
+     */
+    public function downloadFinal(Request $request, $id)
+    {
+        $doc = PksDocument::with('mitra')->find($id);
+        if (!$doc) {
+            return response()->json(['success' => false, 'message' => 'Dokumen PKS tidak ditemukan.'], 404);
+        }
+
+        $authUser = $request->user();
+        if ($authUser && in_array(strtolower($authUser->role), ['pengelola_pks', 'pengelola']) && !empty($authUser->bidang)) {
+            if (!self::isUserAuthorizedForBidang($authUser, $doc->bidang)) {
+                return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses untuk mengunduh berkas di luar bidang Anda.'], 403);
+            }
+        }
+
+        $url = $doc->url_berkas;
+        if (!$url || !str_starts_with((string)$url, 'pks_finals/')) {
+            return response()->json(['success' => false, 'message' => 'Dokumen final PKS belum diunggah.'], 404);
+        }
+
+        $path = self::resolveSecureFilePath($url);
+        if (!$path || !file_exists($path)) {
+            return response()->json(['success' => false, 'message' => 'Berkas fisik dokumen final tidak ditemukan di server.'], 404);
+        }
+
+        $cleanMitra = self::sanitizeFileName($doc->mitra->nama_mitra ?? 'Mitra');
+        $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf';
+        $downloadName = 'Dokumen_Final_PKS_' . $cleanMitra . '.' . $ext;
+
+        return response()->download($path, $downloadName);
     }
 }

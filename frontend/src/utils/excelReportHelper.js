@@ -196,7 +196,7 @@ export const exportPksToExcel = async ({ data = [], filters = {}, user = null })
     '',
     '',
     '',
-    userId ? `NIP/ID. ${userId}` : 'NIP/ID. .................................................',
+    'NIP. .................................................',
     ''
   ]);
   sigRow4.font = { name: 'Calibri', size: 9 };
@@ -371,7 +371,7 @@ export const exportMitraToExcel = async ({ data = [], filters = {}, user = null 
     '',
     '',
     '',
-    userId ? `NIP/ID. ${userId}` : 'NIP/ID. .................................................',
+    'NIP. .................................................',
     ''
   ]);
   sigRow4.font = { name: 'Calibri', size: 9 };

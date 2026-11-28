@@ -53,7 +53,7 @@ export const ModalHapusAdendum = ({ isOpen, adendumData, onClose, onSuccess }) =
             <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nomor PKS</p>
               <p className="font-bold text-slate-800 text-xs mt-0.5">
-                {adendumData.pksDocument?.nomor_pks || adendumData.pks?.nomorPKS || adendumData.nomorPKS || '-'}
+                {adendumData.pks_document?.nomor_pks || adendumData.pksDocument?.nomor_pks || adendumData.pks?.nomorPKS || adendumData.nomorPKS || '-'}
               </p>
             </div>
 

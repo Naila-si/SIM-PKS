@@ -79,13 +79,16 @@ export const ModalDetailPersetujuanPks = ({ isOpen, pksData, onClose, onStatusUp
   };
 
   const statusPersetujuan = data.status_persetujuan || data.statusPersetujuan || '';
+  const isDihentikan = ['tidak dilanjutkan', 'dihentikan'].includes((data.status_pks || data.statusPks || '').toLowerCase());
   const userRole = user?.role || '';
   
   let canApprove = false;
-  if (userRole === 'admin_utama') canApprove = true;
-  else if (statusPersetujuan.includes('Pengelola') && (userRole === 'pengelola_pks' || userRole === 'pengelola')) canApprove = true;
-  else if (statusPersetujuan.includes('Kabag') && userRole === 'kabag') canApprove = true;
-  else if (statusPersetujuan.includes('Pimpinan') && userRole === 'pimpinan') canApprove = true;
+  if (!isDihentikan) {
+    if (userRole === 'admin_utama') canApprove = true;
+    else if (statusPersetujuan.includes('Pengelola') && (userRole === 'pengelola_pks' || userRole === 'pengelola')) canApprove = true;
+    else if (statusPersetujuan.includes('Kabag') && userRole === 'kabag') canApprove = true;
+    else if (statusPersetujuan.includes('Pimpinan') && userRole === 'pimpinan') canApprove = true;
+  }
 
   const isPetugas = ['petugas_jr', 'petugas', 'admin_utama'].includes(userRole);
   const isAdmin = userRole === 'admin_utama' || userRole === 'admin';
@@ -100,8 +103,8 @@ export const ModalDetailPersetujuanPks = ({ isOpen, pksData, onClose, onStatusUp
 
   const isRevisi = statusPersetujuan.includes('Revisi');
   const isDraft = statusPersetujuan === 'Draft' || statusPersetujuan === 'Draf';
-  const canEdit = isPetugas && isCreator && (isDraft || isRevisi);
-  const canTandaiSiap = isPetugas && isCreator && (isDraft || isRevisi);
+  const canEdit = !isDihentikan && isPetugas && isCreator && (isDraft || isRevisi);
+  const canTandaiSiap = !isDihentikan && isPetugas && isCreator && (isDraft || isRevisi);
 
   const handleTandaiSiap = () => {
     showDialog(

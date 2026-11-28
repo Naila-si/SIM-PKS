@@ -70,10 +70,12 @@ export const PersetujuanPksPage = () => {
 
       const items = [];
 
-      // 1. Map PKS Induk
+      // 1. Map PKS Induk (sembunyikan PKS yang sudah dihentikan / Tidak Dilanjutkan)
       if (resPks?.success && resPks?.data) {
         const rawPks = Array.isArray(resPks.data) ? resPks.data : (Array.isArray(resPks.data?.data) ? resPks.data.data : []);
         rawPks.forEach(item => {
+          const stPksLower = (item.status_pks || item.statusPks || '').toLowerCase();
+          if (['tidak dilanjutkan', 'dihentikan'].includes(stPksLower)) return;
           items.push({
             id: `pks_${item.pksId || item.id}`,
             pksId: item.pksId || item.id,
@@ -106,7 +108,7 @@ export const PersetujuanPksPage = () => {
             adendumId: item.adendumId || item.id,
             pksId: item.pks_document_id || pksDoc?.pksId,
             tipe: 'Adendum',
-            nomorDokumen: item.nomorAdendum || pksDoc?.nomor_pks || '-',
+            nomorDokumen: item.nomorAdendum || item.nomor_adendum || '-',
             jenisTag: 'Adendum PKS',
             bidang: pksDoc?.bidang || item.bidang || '-',
             perusahaan: pksDoc?.mitra?.nama_mitra || pksDoc?.mitra?.namaPerusahaan || '-',
@@ -409,23 +411,25 @@ export const PersetujuanPksPage = () => {
             </select>
           </div>
 
-          {/* BIDANG */}
-          <div>
-            <label className="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">BIDANG</label>
-            <select
-              value={bidangFilter}
-              onChange={(e) => {
-                setBidangFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none"
-            >
-              <option value="Semua Bidang">Semua Bidang</option>
-              <option value="IW">IW</option>
-              <option value="SW">SW</option>
-              <option value="Pelayanan">Pelayanan</option>
-            </select>
-          </div>
+          {/* BIDANG (Disembunyikan untuk Pengelola PKS karena sudah otomatis sesuai bidangnya) */}
+          {!(role === 'pengelola_pks' || role === 'pengelola') && (
+            <div>
+              <label className="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">BIDANG</label>
+              <select
+                value={bidangFilter}
+                onChange={(e) => {
+                  setBidangFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none"
+              >
+                <option value="Semua Bidang">Semua Bidang</option>
+                <option value="IW">IW</option>
+                <option value="SW">SW</option>
+                <option value="Pelayanan">Pelayanan</option>
+              </select>
+            </div>
+          )}
 
           {/* STATUS PERSETUJUAN */}
           <div>
@@ -489,24 +493,25 @@ export const PersetujuanPksPage = () => {
               <tbody className="divide-y divide-slate-100">
                 {paginatedData.map((item) => {
                   const status = item.statusPersetujuan || '';
+                  const isDihentikan = ['tidak dilanjutkan', 'dihentikan'].includes((item.status_pks || item.statusPks || item.raw?.status_pks || '').toLowerCase());
 
                   // Action Rights per Role
-                  const canAcceptPengelola = isPengelolaOrAdmin && status === 'Menunggu Penyerahan';
-                  const canDecidePengelola = isPengelolaOrAdmin && status === 'Pemeriksaan Pengelola';
+                  const canAcceptPengelola = !isDihentikan && isPengelolaOrAdmin && status === 'Menunggu Penyerahan';
+                  const canDecidePengelola = !isDihentikan && isPengelolaOrAdmin && status === 'Pemeriksaan Pengelola';
 
-                  const canAcceptKabag = isKabag && status === 'Disetujui Pengelola';
-                  const canDecideKabag = isKabag && status === 'Pemeriksaan Kabag';
+                  const canAcceptKabag = !isDihentikan && isKabag && status === 'Disetujui Pengelola';
+                  const canDecideKabag = !isDihentikan && isKabag && status === 'Pemeriksaan Kabag';
 
-                  const canAcceptPimpinan = isPimpinan && status === 'Disetujui Kabag';
-                  const canDecidePimpinan = isPimpinan && status === 'Pemeriksaan Pimpinan';
+                  const canAcceptPimpinan = !isDihentikan && isPimpinan && status === 'Disetujui Kabag';
+                  const canDecidePimpinan = !isDihentikan && isPimpinan && status === 'Pemeriksaan Pimpinan';
 
                   const currentUserId = user?.pengguna_id || user?.penggunaId || user?.id;
                   const isCreator = (currentUserId && item.pembuat_id && String(currentUserId) === String(item.pembuat_id)) ||
                     (user?.nama && item.petugas && user.nama.trim().toLowerCase() === item.petugas.trim().toLowerCase()) ||
                     isPengelolaOrAdmin;
 
-                  const canEditRevisi = isPetugas && isCreator && status.includes('Revisi');
-                  const canTandaiSiap = isPetugas && isCreator && ['draft', 'draf'].includes(status.toLowerCase());
+                  const canEditRevisi = !isDihentikan && isPetugas && isCreator && status.includes('Revisi');
+                  const canTandaiSiap = !isDihentikan && isPetugas && isCreator && ['draft', 'draf'].includes(status.toLowerCase());
 
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
@@ -823,6 +828,7 @@ export const PersetujuanPksPage = () => {
       {selectedAdendumItem && (
         <ModalDetailAdendum
           isOpen={!!selectedAdendumItem}
+          adendumId={selectedAdendumItem.adendumId || selectedAdendumItem.id}
           adendumData={selectedAdendumItem}
           onClose={() => setSelectedAdendumItem(null)}
           onEditClick={(adData) => {
@@ -855,7 +861,7 @@ export const PersetujuanPksPage = () => {
           isOpen={!!editingAdendum}
           adendumId={editingAdendum?.adendumId || editingAdendum?.id}
           adendumData={editingAdendum}
-          pksData={editingAdendum?.pksDocument}
+          pksData={editingAdendum?.pks_document || editingAdendum?.pksDocument}
           onClose={() => setEditingAdendum(null)}
           onSuccess={() => {
             setEditingAdendum(null);

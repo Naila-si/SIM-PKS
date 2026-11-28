@@ -77,24 +77,30 @@ export const CreateMitraModal = ({ isOpen, onClose, onSuccess }) => {
             <input
               type="text"
               value={namaPerusahaan}
-              onChange={(e) => setNamaPerusahaan(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#00529C] focus:outline-none"
-              placeholder="Contoh: PT Transportasi Jaya"
+              onChange={(e) => setNamaPerusahaan(e.target.value.toUpperCase())}
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#00529C] focus:outline-none uppercase"
+              placeholder="Contoh: PT TRANSPORTASI JAYA"
               required
             />
+            <p className="text-[10px] text-amber-700 font-medium mt-1">
+              Catatan: Penulisan nama mitra wajib menggunakan HURUF KAPITAL.
+            </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Alamat Lengkap
+              Alamat (Nama Jalan &amp; Nomor)
             </label>
             <textarea
               rows="2"
               value={alamat}
               onChange={(e) => setAlamat(e.target.value)}
               className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#00529C] focus:outline-none"
-              placeholder="Jl. Sudirman No. 10..."
+              placeholder="Contoh: Jl. Sudirman No. 10"
             />
+            <p className="text-[10px] text-slate-500 mt-1">
+              Catatan: Cukup isi nama jalan dan nomor saja (tanpa kecamatan/kota/kabupaten) agar tampilan draf PKS rapi.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

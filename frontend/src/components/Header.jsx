@@ -4,6 +4,8 @@ import { useNotifications } from '../context/NotificationContext';
 import { Search, Bell, FileText, Building2, CheckCheck, ArrowRight, X, Clock, UserCheck, AlertTriangle, KeyRound, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ModalProfile } from './ModalProfile';
+import { pksService } from '../services/pksService';
+import { mitraService } from '../services/mitraService';
 
 export const Header = () => {
   const { user } = useAuth();
@@ -15,6 +17,8 @@ export const Header = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [pksPool, setPksPool] = useState([]);
+  const [mitraPool, setMitraPool] = useState([]);
 
   const searchRef = useRef(null);
   const notifRef = useRef(null);
@@ -41,24 +45,49 @@ export const Header = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Sample Search Data Pool
-  const mockPksData = [];
-
-  const mockMitraData = [];
+  // Load searchable PKS & Mitra pool
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    Promise.all([
+      pksService.getPksList({ per_page: 200 }).catch(() => null),
+      mitraService.getMitraList().catch(() => null),
+    ]).then(([pksRes, mitraRes]) => {
+      if (!active) return;
+      if (pksRes?.success) {
+        const list = Array.isArray(pksRes.data) ? pksRes.data : (Array.isArray(pksRes.data?.data) ? pksRes.data.data : []);
+        setPksPool(list.map(p => ({
+          id: p.pksId || p.pks_id || p.id,
+          nomor: p.nomor_pks || p.nomorPKS || 'Draf PKS',
+          mitra: p.mitra?.nama_mitra || p.mitra?.namaPerusahaan || p.perusahaan || '-',
+          bidang: p.bidang || '-',
+        })));
+      }
+      if (mitraRes?.success && Array.isArray(mitraRes.data)) {
+        setMitraPool(mitraRes.data.map(m => ({
+          id: m.mitraId || m.mitra_id || m.id,
+          nama: m.nama_mitra || m.namaPerusahaan || '-',
+          jenis: m.bidang || m.jenisMitra || 'Mitra',
+          status: m.status_mitra || m.status || 'Aktif',
+        })));
+      }
+    });
+    return () => { active = false; };
+  }, [user]);
 
   // Filter Search Items
   const filteredPks = searchQuery.trim()
-    ? mockPksData.filter(
+    ? pksPool.filter(
         (item) =>
           item.nomor.toLowerCase().includes(searchQuery.toLowerCase()) ||
           item.mitra.toLowerCase().includes(searchQuery.toLowerCase())
-      )
+      ).slice(0, 6)
     : [];
 
   const filteredMitra = searchQuery.trim()
-    ? mockMitraData.filter((item) =>
+    ? mitraPool.filter((item) =>
         item.nama.toLowerCase().includes(searchQuery.toLowerCase())
-      )
+      ).slice(0, 6)
     : [];
 
   const handleSearchSubmit = (e) => {

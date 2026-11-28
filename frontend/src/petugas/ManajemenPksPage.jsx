@@ -124,7 +124,7 @@ export const ManajemenPksPage = () => {
     const persStat = item.status_persetujuan || item.statusPersetujuan;
     if (persetujuan !== 'Semua' && persStat !== persetujuan) return false;
     
-    const hasDoc = item.statusDokumen === 'Sudah Diunggah' || !!item.url_dokumen_final || !!item.dokumen_final;
+    const hasDoc = item.statusDokumen === 'Sudah Diunggah' || (item.url_berkas || '').startsWith('pks_finals/') || !!item.url_dokumen_final || !!item.dokumen_final;
     if (statusDokumen === 'Sudah Diunggah' && !hasDoc) return false;
     if (statusDokumen === 'Belum Diunggah' && hasDoc) return false;
 
@@ -244,20 +244,22 @@ export const ManajemenPksPage = () => {
             </select>
           </div>
 
-          {/* Bidang */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Bidang</label>
-            <select
-              value={bidang}
-              onChange={(e) => setBidang(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none"
-            >
-              <option value="Semua">Semua Bidang</option>
-              <option value="Pelayanan">Pelayanan</option>
-              <option value="SW">SW</option>
-              <option value="IW">IW</option>
-            </select>
-          </div>
+          {/* Bidang (Disembunyikan untuk Pengelola PKS karena sudah otomatis sesuai bidangnya) */}
+          {!['pengelola_pks', 'pengelola'].includes((user?.role || '').toLowerCase()) && (
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Bidang</label>
+              <select
+                value={bidang}
+                onChange={(e) => setBidang(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none"
+              >
+                <option value="Semua">Semua Bidang</option>
+                <option value="Pelayanan">Pelayanan</option>
+                <option value="SW">SW</option>
+                <option value="IW">IW</option>
+              </select>
+            </div>
+          )}
 
           {/* Status Dokumen */}
           <div>
@@ -373,7 +375,7 @@ export const ManajemenPksPage = () => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredData.map((item) => {
-                  const hasDokumen = item.statusDokumen === 'Sudah Diunggah';
+                  const hasDokumen = item.statusDokumen === 'Sudah Diunggah' || (item.url_berkas || '').startsWith('pks_finals/');
 
                   return (
                     <tr key={item.pksId} className="hover:bg-slate-50/70 transition-colors">
@@ -504,8 +506,10 @@ export const ManajemenPksPage = () => {
                                 Detail
                               </button>
 
-                              {/* Opsi Hentikan PKS jika belum berstatus Tidak Dilanjutkan */}
-                              {(item.status_pks !== 'Tidak Dilanjutkan' && item.statusPks !== 'Tidak Dilanjutkan') && (
+                              {/* Opsi Hentikan PKS khusus Petugas JR jika belum berstatus Tidak Dilanjutkan */}
+                              {['petugas', 'petugas_jr'].includes((user?.role || '').toLowerCase()) &&
+                                item.status_pks !== 'Tidak Dilanjutkan' &&
+                                item.statusPks !== 'Tidak Dilanjutkan' && (
                                 <button
                                   onClick={() => {
                                     setActiveActionId(null);

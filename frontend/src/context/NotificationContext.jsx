@@ -46,6 +46,21 @@ export const NotificationProvider = ({ children }) => {
       const userRole = user?.role || '';
       const userBidang = user?.bidang || '';
 
+      const isBidangMatch = (targetBidang) => {
+        if (!userBidang || ['admin_utama', 'admin', 'kabag', 'pimpinan'].includes(userRole.toLowerCase())) {
+          return true;
+        }
+        const u = userBidang.toLowerCase();
+        const t = (targetBidang || '').toLowerCase();
+        if (u === t) return true;
+        if ((u.includes('pelayanan') && t.includes('pelayanan')) ||
+            ((u.includes('sw') || u.includes('sumbangan')) && (t.includes('sw') || t.includes('sumbangan'))) ||
+            ((u.includes('iw') || u.includes('iuran')) && (t.includes('iw') || t.includes('iuran')))) {
+          return true;
+        }
+        return false;
+      };
+
       // 1. Process PKS Documents: Fokus 100% pada Status Masa Berlaku (Segera Berakhir H-30 & Telah Berakhir)
       pksList.forEach(pks => {
         const id = pks.pksId || pks.id;
@@ -57,8 +72,7 @@ export const NotificationProvider = ({ children }) => {
         const tglBerakhir = pks.tanggalBerakhir || pks.tanggal_berakhir;
 
         // Filter bidang untuk Pengelola (jika memiliki bidang khusus). Admin, Pimpinan, Kabag melihat semua.
-        const matchBidang = !userBidang || userRole === 'admin_utama' || userRole === 'kabag' || userRole === 'pimpinan' || userBidang === bidang;
-        if (!matchBidang) return;
+        if (!isBidangMatch(bidang)) return;
 
         // Hanya dokumen yang aktif atau disetujui yang diperiksa masa berlakunya
         const isDocActive = status === 'Disetujui' || statusPks === 'Aktif' || statusPks === 'Segera Berakhir' || statusPks === 'Telah Berakhir' || statusPks === 'Berakhir';
@@ -105,13 +119,13 @@ export const NotificationProvider = ({ children }) => {
       adendumList.forEach(ad => {
         const id = ad.adendumId || ad.id;
         const nomor = ad.nomorAdendum || ad.nomor_adendum || `Adendum #${id}`;
-        const mitraNama = ad.pksDocument?.mitra?.nama_perusahaan || ad.pks?.mitra?.nama_perusahaan || ad.pksDocument?.mitra?.nama_mitra || 'Mitra Rekanan';
-        const docBidang = ad.pksDocument?.bidang || ad.pks?.bidang || '';
+        const pksDoc = ad.pks_document || ad.pksDocument || ad.pks;
+        const mitraNama = pksDoc?.mitra?.nama_mitra || pksDoc?.mitra?.nama_perusahaan || 'Mitra Rekanan';
+        const docBidang = pksDoc?.bidang || '';
         const tglBerakhir = ad.tanggal_berakhir_baru || ad.tanggalBerakhirBaru || ad.tanggalBerakhir || ad.tanggal_berakhir;
         const status = ad.statusPersetujuan || ad.status_persetujuan || '';
 
-        const matchBidang = !userBidang || userRole === 'admin_utama' || userRole === 'kabag' || userRole === 'pimpinan' || userBidang === docBidang;
-        if (!matchBidang) return;
+        if (!isBidangMatch(docBidang)) return;
 
         const isApproved = status === 'Disetujui' || status === 'Selesai' || status === 'Draf Adendum Disetujui';
 

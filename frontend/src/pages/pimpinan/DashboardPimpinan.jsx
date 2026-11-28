@@ -111,7 +111,7 @@ export const DashboardPimpinan = () => {
       pendingSignOffTasks.push({
         id: id,
         tipe: 'PKS',
-        nomor: pks.nomor_pks || pks.nomorPKS || 'Draf PKS',
+        nomor: pks.nomor_pks || pks.nomorPKS || '-',
         mitra: mitraNama || 'Mitra Rekanan',
         bidang: pks.bidang || 'Pelayanan',
         pembuat: pks.pengguna?.nama || pks.pembuat?.nama || 'Petugas JR',
@@ -133,7 +133,7 @@ export const DashboardPimpinan = () => {
       pendingSignOffTasks.push({
         id: id,
         tipe: 'Adendum',
-        nomor: ad.nomor_adendum || ad.nomorAdendum || `Adendum #${id}`,
+        nomor: ad.nomor_adendum || ad.nomorAdendum || '-',
         mitra: mitraNama,
         bidang: pksDoc?.bidang || ad.bidang || 'Pelayanan',
         pembuat: ad.pembuat?.nama || 'Pengelola PKS',

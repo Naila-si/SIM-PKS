@@ -356,8 +356,53 @@ export const pksService = {
     return pksService.updatePks(id, { statusPersetujuan: 'Revisi Pengelola', catatanRevisi: catatan });
   },
 
-  uploadDokumenFinal: async (id) => {
-    return pksService.updatePks(id, { statusPersetujuan: 'Disetujui', statusPks: 'Aktif', statusDokumen: 'Sudah Diunggah' });
+  uploadDokumenFinal: async (id, file) => {
+    try {
+      const token = localStorage.getItem('pks_token') || localStorage.getItem('pks_auth_token');
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch(`/api/pks-documents/${id}/upload-final`, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: formData
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: data.message || 'Gagal mengunggah dokumen final PKS' };
+      }
+      return data;
+    } catch (err) {
+      console.error('Error in uploadDokumenFinal:', err);
+      return { success: false, message: 'Gagal mengunggah dokumen final PKS' };
+    }
+  },
+
+  downloadFinalFile: async (id, fallbackFileName = 'Dokumen_Final_PKS.pdf') => {
+    const token = localStorage.getItem('pks_token') || localStorage.getItem('pks_auth_token');
+    const res = await fetch(`/api/pks-documents/${id}/download-final`, {
+      method: 'GET',
+      headers: {
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+      }
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.message || 'Gagal mengunduh dokumen final PKS');
+    }
+    const blob = await res.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fallbackFileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10000);
+    return true;
   },
 
   setujuiKabag: async (id) => {

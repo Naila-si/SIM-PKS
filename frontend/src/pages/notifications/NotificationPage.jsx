@@ -471,7 +471,7 @@ export const NotificationPage = () => {
           isOpen={!!editingAdendum}
           adendumId={editingAdendum?.adendumId || editingAdendum?.id}
           adendumData={editingAdendum}
-          pksData={editingAdendum?.pksDocument}
+          pksData={editingAdendum?.pks_document || editingAdendum?.pksDocument}
           onClose={() => setEditingAdendum(null)}
           onSuccess={() => {
             setEditingAdendum(null);

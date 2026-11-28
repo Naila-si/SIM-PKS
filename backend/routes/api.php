@@ -80,6 +80,10 @@ Route::middleware('auth.simpks')->group(function () {
     Route::get('pks-documents/{id}/download-draft', [PksDocumentController::class, 'downloadDraft']);
     Route::get('pks/{id}/download-surat-penghentian', [PksDocumentController::class, 'downloadSuratPenghentian']);
     Route::get('pks-documents/{id}/download-surat-penghentian', [PksDocumentController::class, 'downloadSuratPenghentian']);
+    Route::post('pks/{id}/upload-final', [PksDocumentController::class, 'uploadFinal']);
+    Route::post('pks-documents/{id}/upload-final', [PksDocumentController::class, 'uploadFinal']);
+    Route::get('pks/{id}/download-final', [PksDocumentController::class, 'downloadFinal']);
+    Route::get('pks-documents/{id}/download-final', [PksDocumentController::class, 'downloadFinal']);
     Route::apiResource('pks-documents', PksDocumentController::class);
     Route::apiResource('pks', PksDocumentController::class);
 

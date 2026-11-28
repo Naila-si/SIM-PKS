@@ -157,6 +157,7 @@ export const authService = {
       const response = await fetch(`${API_BASE_URL}/pengguna/tambah`, {
         method: 'POST',
         headers: { 
+          'Accept': 'application/json',
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
@@ -182,7 +183,7 @@ export const authService = {
           pesan: resData.pesan,
         };
       } else {
-        throw new Error(resData.pesan || 'Gagal menambah pengguna.');
+        throw new Error(resData.pesan || resData.message || 'Gagal menambah pengguna.');
       }
     } catch (err) {
       throw new Error(err.message || 'Gagal menambah pengguna ke server.');
@@ -268,6 +269,7 @@ export const authService = {
       const response = await fetch(`${API_BASE_URL}/pengguna/${penggunaId}`, {
         method: 'PUT',
         headers: { 
+          'Accept': 'application/json',
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
@@ -279,7 +281,7 @@ export const authService = {
       if (response.ok && resData.status === 'sukses') {
         return { success: true, pesan: resData.pesan };
       } else {
-        throw new Error(resData.pesan || 'Gagal memperbarui pengguna.');
+        throw new Error(resData.pesan || resData.message || 'Gagal memperbarui pengguna.');
       }
     } catch (err) {
       throw new Error(err.message || 'Gagal memperbarui pengguna.');

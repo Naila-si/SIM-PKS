@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { pksService } from '../services/pksService';
+import { adendumService } from '../services/adendumService';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -12,6 +13,9 @@ import {
   CartesianGrid, Cell, PieChart, Pie, Legend
 } from 'recharts';
 import { ModalDetailPks } from './ModalDetailPks';
+import { ModalUbahPks } from './ModalUbahPks';
+import { ModalDetailAdendum } from './ModalDetailAdendum';
+import { ModalUbahAdendum } from './ModalUbahAdendum';
 import logoEmblem from '../assets/logo-jr-emblem.png';
 
 export const Dashboard = () => {
@@ -19,7 +23,11 @@ export const Dashboard = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [pksList, setPksList] = useState([]);
+  const [adendumList, setAdendumList] = useState([]);
   const [viewingPksId, setViewingPksId] = useState(null);
+  const [viewingAdendumId, setViewingAdendumId] = useState(null);
+  const [editingPksId, setEditingPksId] = useState(null);
+  const [editingAdendum, setEditingAdendum] = useState(null);
 
   const [stats, setStats] = useState({
     totalTahunIni: 0,
@@ -41,12 +49,24 @@ export const Dashboard = () => {
   const fetchDashboardData = async () => {
     setLoading(true);
     try {
-      const res = await pksService.getPksList({ per_page: 500 });
+      const [res, adRes] = await Promise.all([
+        pksService.getPksList({ per_page: 500 }),
+        adendumService.getAllAdendums().catch(() => ({ success: false, data: [] })),
+      ]);
+      const rawAdendums = (adRes?.success && Array.isArray(adRes.data)) ? adRes.data : [];
+      const currentUserId = user?.penggunaId || user?.id;
+      const myAdendums = currentUserId
+        ? rawAdendums.filter(ad => {
+            const cId = ad.pembuat_id || ad.pengguna_id || ad.penggunaId || ad.pembuat?.pengguna_id || ad.pembuat?.penggunaId;
+            return !cId || String(cId) === String(currentUserId);
+          })
+        : rawAdendums;
+      setAdendumList(myAdendums);
+
       if (res.success && res.data) {
         const rawList = Array.isArray(res.data) ? res.data : (Array.isArray(res.data?.data) ? res.data.data : []);
         
         // Filter dokumen khusus yang dibuat oleh Petugas yang sedang login
-        const currentUserId = user?.penggunaId || user?.id;
         let list = currentUserId
           ? rawList.filter(pks => {
               const creatorId = pks.penggunaId || pks.pengguna_id || pks.pengguna?.penggunaId || pks.pengguna?.id;
@@ -118,6 +138,15 @@ export const Dashboard = () => {
           }
         });
 
+        myAdendums.forEach(ad => {
+          const st = ad.statusPersetujuan || ad.status_persetujuan || '';
+          if (st.includes('Ditolak') || st.includes('Revisi')) {
+            revisiCount++;
+          } else if (st.includes('Menunggu') || st.includes('Pemeriksaan') || st.includes('Verifikasi') || st.includes('Disetujui Pengelola') || st.includes('Disetujui Kabag')) {
+            prosesCount++;
+          }
+        });
+
         setStats({
           totalTahunIni: tahunIniCount,
           disetujui: disetujuiCount,
@@ -156,11 +185,37 @@ export const Dashboard = () => {
     { name: 'Semester 2 (Jul-Des)', diajukan: stats.semester2 }
   ];
 
-  // Urgent Revision list
-  const urgentRevisions = pksList.filter(pks => {
-    const status = pks.status_persetujuan || pks.statusPersetujuan || '';
-    return status.includes('Revisi') || status.includes('Ditolak');
-  });
+  // Urgent Revision list (PKS + Adendum)
+  const pksRevisions = pksList
+    .filter(pks => {
+      const status = pks.status_persetujuan || pks.statusPersetujuan || '';
+      return status.includes('Revisi') || status.includes('Ditolak');
+    })
+    .map(pks => ({
+      ...pks,
+      _isAdendum: false,
+      _mitraName: pks.mitra?.nama_mitra || pks.mitra?.namaPerusahaan || 'Mitra',
+      _docLabel: pks.nomor_pks || pks.nomorPKS || 'PKS',
+      _catatan: pks.catatan_revisi || pks.catatanRevisi || '',
+    }));
+
+  const adendumRevisions = adendumList
+    .filter(ad => {
+      const status = ad.statusPersetujuan || ad.status_persetujuan || '';
+      return status.includes('Revisi') || status.includes('Ditolak');
+    })
+    .map(ad => {
+      const pksDoc = ad.pks_document || ad.pksDocument || ad.pks;
+      return {
+        ...ad,
+        _isAdendum: true,
+        _mitraName: pksDoc?.mitra?.nama_mitra || pksDoc?.mitra?.namaPerusahaan || 'Mitra',
+        _docLabel: ad.nomor_adendum || ad.nomorAdendum || 'Adendum PKS',
+        _catatan: ad.catatanRevisi || ad.catatan_revisi || '',
+      };
+    });
+
+  const urgentRevisions = [...adendumRevisions, ...pksRevisions];
 
   // Recent 5 documents
   const recentDocs = [...pksList].sort((a, b) => {
@@ -339,19 +394,26 @@ export const Dashboard = () => {
                 </span>
               </div>
               <p className="text-xs text-rose-800 mt-1 leading-relaxed">
-                Pengajuan untuk mitra <strong className="font-semibold text-rose-950">{urgentRevisions[0]?.mitra?.nama_mitra || urgentRevisions[0]?.mitra?.namaPerusahaan || 'Mitra'}</strong> ({urgentRevisions[0]?.nomor_pks || urgentRevisions[0]?.nomorPKS || 'PKS'}) dikembalikan verifikator dengan catatan:
+                Pengajuan untuk mitra <strong className="font-semibold text-rose-950">{urgentRevisions[0]?._mitraName || 'Mitra'}</strong> ({urgentRevisions[0]?._docLabel || 'PKS'}) dikembalikan verifikator dengan catatan:
               </p>
-              {urgentRevisions[0]?.catatan_revisi && (
+              {urgentRevisions[0]?._catatan && (
                 <div className="text-xs bg-white/80 border border-rose-200 rounded-lg px-3 py-1.5 mt-2 text-rose-900 font-medium italic">
-                  "{urgentRevisions[0].catatan_revisi}"
+                  "{urgentRevisions[0]._catatan}"
                 </div>
               )}
             </div>
           </div>
           <div className="flex items-center space-x-2 shrink-0 self-end md:self-center">
             <button
-              onClick={() => setViewingPksId(urgentRevisions[0]?.id || urgentRevisions[0]?.pksId)}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-2xs transition"
+              onClick={() => {
+                const first = urgentRevisions[0];
+                if (first?._isAdendum) {
+                  setViewingAdendumId(first.adendumId || first.adendum_id || first.id);
+                } else {
+                  setViewingPksId(first?.id || first?.pksId);
+                }
+              }}
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-2xs transition cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Buka & Perbaiki</span>
@@ -665,11 +727,56 @@ export const Dashboard = () => {
           isOpen={!!viewingPksId}
           pksId={viewingPksId}
           onClose={() => setViewingPksId(null)}
-          onEditClick={(id) => {
+          onEditClick={(pks) => {
+            const targetId = typeof pks === 'object' ? (pks?.pksId || pks?.pks_id || pks?.id || viewingPksId) : (pks || viewingPksId);
             setViewingPksId(null);
-            navigate(`/pks/${id}/edit`);
+            setEditingPksId(targetId);
           }}
           onSuccess={() => {
+            fetchDashboardData();
+          }}
+        />
+      )}
+
+      {/* Modal Ubah Data PKS */}
+      {editingPksId && (
+        <ModalUbahPks
+          isOpen={!!editingPksId}
+          pksId={editingPksId}
+          onClose={() => setEditingPksId(null)}
+          onSuccess={() => {
+            setEditingPksId(null);
+            fetchDashboardData();
+          }}
+        />
+      )}
+
+      {/* Modal Detail Adendum (untuk revisi Adendum) */}
+      {viewingAdendumId && (
+        <ModalDetailAdendum
+          isOpen={!!viewingAdendumId}
+          adendumId={viewingAdendumId}
+          onClose={() => setViewingAdendumId(null)}
+          onEditClick={(adData) => {
+            setViewingAdendumId(null);
+            setEditingAdendum(adData);
+          }}
+          onSuccess={() => {
+            fetchDashboardData();
+          }}
+        />
+      )}
+
+      {/* Modal Ubah Adendum (untuk revisi Adendum dari Dashboard) */}
+      {editingAdendum && (
+        <ModalUbahAdendum
+          isOpen={!!editingAdendum}
+          adendumId={editingAdendum?.adendumId || editingAdendum?.adendum_id || editingAdendum?.id}
+          adendumData={editingAdendum}
+          pksData={editingAdendum?.pks_document || editingAdendum?.pksDocument}
+          onClose={() => setEditingAdendum(null)}
+          onSuccess={() => {
+            setEditingAdendum(null);
             fetchDashboardData();
           }}
         />

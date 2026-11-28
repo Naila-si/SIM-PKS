@@ -39,8 +39,9 @@ export const ModalDetailAdendum = ({ isOpen, adendumId, adendumData, onClose, on
 
   if (!isOpen) return null;
 
-  const statusPersetujuan = adendum?.statusPersetujuan || adendum?.status || 'Draft';
-  const isFinalUploaded = !!(adendum?.urlBerkas || adendum?.fileScanFinal);
+  const statusPersetujuan = adendum?.statusPersetujuan || adendum?.status_persetujuan || adendum?.status || 'Draft';
+  const finalUrl = adendum?.url_berkas || adendum?.urlBerkas || adendum?.fileScanFinal || '';
+  const isFinalUploaded = finalUrl.startsWith('adendum_finals/');
   const isDisetujui = ['disetujui', 'selesai', 'draf adendum disetujui', 'aktif'].includes((statusPersetujuan || '').toLowerCase());
 
   // ROLES
@@ -201,14 +202,14 @@ export const ModalDetailAdendum = ({ isOpen, adendumId, adendumData, onClose, on
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nomor Adendum</p>
                   <p className="font-extrabold text-[#00529C] text-sm mt-0.5">
-                    {adendum?.nomorAdendum || '-'}
+                    {adendum?.nomorAdendum || adendum?.nomor_adendum || '-'}
                   </p>
                 </div>
 
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nomor PKS Induk</p>
                   <p className="font-bold text-slate-800 text-sm mt-0.5">
-                    {adendum?.pksDocument?.nomor_pks || adendum?.pks?.nomor_pks || adendum?.pks?.nomorPKS || adendum?.nomorPKS || '-'}
+                    {adendum?.pks_document?.nomor_pks || adendum?.pksDocument?.nomor_pks || adendum?.pks?.nomor_pks || adendum?.pks?.nomorPKS || adendum?.nomorPKS || '-'}
                   </p>
                 </div>
 

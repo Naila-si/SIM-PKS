@@ -10,8 +10,25 @@ import {
 
 export const PksCreatePage = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { showToast } = useToast();
+
+  const getAuthHeaders = (includeJson = false) => {
+    const authToken = token || localStorage.getItem('pks_token');
+    return {
+      Accept: 'application/json',
+      ...(includeJson ? { 'Content-Type': 'application/json' } : {}),
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    };
+  };
+
+  const extractErrorMessage = (errData, fallback) => {
+    if (errData?.pesan) return errData.pesan;
+    if (errData?.message === 'Unauthenticated.') {
+      return 'Sesi login tidak sah atau telah berakhir. Silakan login kembali.';
+    }
+    return errData?.message || fallback;
+  };
   
   const [mitras, setMitras] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -67,7 +84,10 @@ export const PksCreatePage = () => {
   // Fetch all active mitras
   const fetchMitras = async () => {
     try {
-      const res = await fetch('/api/mitra');
+      const res = await fetch('/api/mitra', {
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data)) {
         setMitras(data);
@@ -144,7 +164,7 @@ export const PksCreatePage = () => {
 
       const res = await fetch('/api/mitra', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify(payload)
       });
 
@@ -160,7 +180,7 @@ export const PksCreatePage = () => {
         showToast('success', `Mitra "${saved.nama_mitra}" berhasil ditambahkan ke bidang ${formData.bidang} dan langsung terpilih.`);
       } else {
         const errData = await res.json().catch(() => ({}));
-        showDialog('error', 'Gagal Menyimpan Mitra', errData.message || 'Pastikan semua kolom wajib telah terisi dengan benar.');
+        showDialog('error', 'Gagal Menyimpan Mitra', extractErrorMessage(errData, 'Pastikan semua kolom wajib telah terisi dengan benar.'));
       }
     } catch (err) {
       console.error(err);
@@ -206,14 +226,14 @@ export const PksCreatePage = () => {
 
       const res = await fetch('/api/pks-documents', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify(payload)
       });
       
       const pks = await res.json();
       
       if (!res.ok) {
-        showDialog('error', 'Gagal Menyimpan Draf PKS', pks.message || 'Pastikan semua formulir terisi dengan lengkap.');
+        showDialog('error', 'Gagal Menyimpan Draf PKS', extractErrorMessage(pks, 'Pastikan semua formulir terisi dengan lengkap.'));
         setLoading(false);
         return;
       }
@@ -613,10 +633,13 @@ export const PksCreatePage = () => {
                   required 
                   type="text" 
                   value={newMitra.nama_mitra} 
-                  onChange={e => setNewMitra({ ...newMitra, nama_mitra: e.target.value })} 
-                  placeholder="Contoh: RS Permata Hati / PO Harapan Jaya"
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00529C]" 
+                  onChange={e => setNewMitra({ ...newMitra, nama_mitra: e.target.value.toUpperCase() })} 
+                  placeholder="Contoh: RS PERMATA HATI / PO HARAPAN JAYA"
+                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00529C] uppercase" 
                 />
+                <p className="text-[10px] text-amber-700 font-medium mt-1">
+                  Catatan: Penulisan nama mitra wajib menggunakan HURUF KAPITAL.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -679,9 +702,12 @@ export const PksCreatePage = () => {
                   rows="2" 
                   value={newMitra.alamat_mitra} 
                   onChange={e => setNewMitra({ ...newMitra, alamat_mitra: e.target.value })} 
-                  placeholder="Alamat lengkap mitra/instansi..."
+                  placeholder="Contoh: Jl. Jend. Sudirman No. 123"
                   className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00529C]"
                 ></textarea>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Catatan: Cukup isi nama jalan dan nomor saja (tanpa kecamatan/kota/kabupaten) agar tampilan draf PKS rapi.
+                </p>
               </div>
 
               <div className="pt-2">

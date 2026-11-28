@@ -38,6 +38,7 @@ class PksDocument extends Model
         'mitraId',
         'penggunaId',
         'statusPks',
+        'statusDokumen',
         'urlSuratPenghentian',
         'alasanPenghentian',
         'tanggalPenghentian',
@@ -78,6 +79,12 @@ class PksDocument extends Model
         }
 
         return 'Aktif';
+    }
+
+    public function getStatusDokumenAttribute()
+    {
+        $url = $this->attributes['url_berkas'] ?? '';
+        return str_starts_with((string)$url, 'pks_finals/') ? 'Sudah Diunggah' : 'Belum Diunggah';
     }
 
     public function getUrlSuratPenghentianAttribute()

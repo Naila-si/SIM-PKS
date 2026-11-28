@@ -7,18 +7,20 @@ const SAMSAT_DATA = {
     'Samsat Pekanbaru Kota',
     'Samsat Pekanbaru Selatan',
     'Samsat Dumai',
+    'Samsat Duri',
     'Samsat Bengkalis',
     'Samsat Kampar (Bangkinang)',
     'Samsat Indragiri Hulu (Rengat)',
   ],
-  'Wilayah Kepri': [
+  'Wilayah Kepulauan Riau': [
+    'Samsat Batam Kota',
     'Samsat Batam Center',
     'Samsat Batam Batu Ampar',
     'Samsat Tanjungpinang',
     'Samsat Bintan',
     'Samsat Karimun',
   ],
-  'Wilayah Sumbar': [
+  'Wilayah Sumatera Barat': [
     'Samsat Padang',
     'Samsat Bukittinggi',
     'Samsat Payakumbuh',
@@ -283,8 +285,14 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Wilayah</label>
                   <select
-                    value={formData.wilayah}
-                    onChange={handleWilayahChange}
+                    value={Object.keys(SAMSAT_DATA).includes(formData.wilayah) ? formData.wilayah : '__custom__'}
+                    onChange={(e) => {
+                      if (e.target.value === '__custom__') {
+                        setFormData({ ...formData, wilayah: '', samsat: '' });
+                      } else {
+                        handleWilayahChange(e);
+                      }
+                    }}
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none"
                   >
                     {Object.keys(SAMSAT_DATA).map((w) => (
@@ -292,13 +300,29 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
                         {w}
                       </option>
                     ))}
+                    <option value="__custom__">+ Tambah Wilayah Lainnya...</option>
                   </select>
+                  {!Object.keys(SAMSAT_DATA).includes(formData.wilayah) && (
+                    <input
+                      type="text"
+                      value={formData.wilayah}
+                      onChange={(e) => setFormData({ ...formData, wilayah: e.target.value })}
+                      placeholder="Ketik nama wilayah baru..."
+                      className="mt-1.5 w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Samsat</label>
                   <select
-                    value={formData.samsat}
-                    onChange={(e) => setFormData({ ...formData, samsat: e.target.value })}
+                    value={samsatOptions.includes(formData.samsat) ? formData.samsat : '__custom__'}
+                    onChange={(e) => {
+                      if (e.target.value === '__custom__') {
+                        setFormData({ ...formData, samsat: '' });
+                      } else {
+                        setFormData({ ...formData, samsat: e.target.value });
+                      }
+                    }}
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none"
                   >
                     {samsatOptions.map((s) => (
@@ -306,7 +330,17 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
                         {s}
                       </option>
                     ))}
+                    <option value="__custom__">+ Tambah Samsat Lainnya...</option>
                   </select>
+                  {!samsatOptions.includes(formData.samsat) && (
+                    <input
+                      type="text"
+                      value={formData.samsat}
+                      onChange={(e) => setFormData({ ...formData, samsat: e.target.value })}
+                      placeholder="Ketik nama Samsat baru..."
+                      className="mt-1.5 w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
+                  )}
                 </div>
               </div>
             </div>

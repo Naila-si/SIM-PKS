@@ -19,22 +19,33 @@ export const ModalTambahAdendum = ({ isOpen, pksId, pksInitialData, onClose, onS
   const [isiPerubahan, setIsiPerubahan] = useState('');
   const [tanggalBerakhirAdendum, setTanggalBerakhirAdendum] = useState('');
 
-  // Fetch PKS data if not provided
+  // Fetch PKS data if not provided or missing nomor_pks
   useEffect(() => {
-    if (isOpen && pksId && !pksInitialData) {
+    if (!isOpen) return;
+    if (pksInitialData) {
+      setPksData(pksInitialData);
+    }
+    const targetPksId = pksId || pksInitialData?.pksId || pksInitialData?.pks_id || pksInitialData?.id;
+    const hasNomor = !!(pksInitialData?.nomor_pks || pksInitialData?.nomorPKS);
+    if (targetPksId && !hasNomor) {
       setLoadingPks(true);
-      pksService.getPksById(pksId)
+      pksService.getPksById(targetPksId)
         .then((res) => {
-          if (res.success) setPksData(res.data);
+          if (res.success && res.data) setPksData(res.data);
         })
         .catch(() => {})
         .finally(() => setLoadingPks(false));
-    } else if (pksInitialData) {
-      setPksData(pksInitialData);
     }
   }, [isOpen, pksId, pksInitialData]);
 
   if (!isOpen) return null;
+
+  const calculateMinEndDate = (startStr) => {
+    if (!startStr) return '';
+    const d = new Date(startStr);
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().split('T')[0];
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,6 +54,16 @@ export const ModalTambahAdendum = ({ isOpen, pksId, pksInitialData, onClose, onS
     if (!judulAdendum || !isiPerubahan || !tanggalBerakhirAdendum) {
       setErrorMsg('Harap lengkapi seluruh field wajib yang bertanda bintang (*).');
       return;
+    }
+
+    if (tanggalAdendum && tanggalBerakhirAdendum) {
+      const start = new Date(tanggalAdendum);
+      const end = new Date(tanggalBerakhirAdendum);
+      const diffDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays < 30) {
+        setErrorMsg(`Tanggal Berakhir Adendum minimal harus 30 hari (1 bulan) setelah Tanggal Adendum. Selisih saat ini: ${diffDays > 0 ? diffDays : 0} hari.`);
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -57,9 +78,11 @@ export const ModalTambahAdendum = ({ isOpen, pksId, pksInitialData, onClose, onS
       };
 
       const res = await adendumService.createAdendum(pksId || pksData?.pksId, payload);
-      if (res.success || true) {
+      if (res?.success) {
         onSuccess && onSuccess(res.data || payload);
         onClose();
+      } else {
+        setErrorMsg(res?.message || 'Gagal menyimpan draf adendum baru.');
       }
     } catch (err) {
       setErrorMsg(err.response?.data?.message || 'Gagal menyimpan draf adendum baru.');
@@ -171,10 +194,12 @@ export const ModalTambahAdendum = ({ isOpen, pksId, pksInitialData, onClose, onS
                   <input
                     type="date"
                     required
+                    min={calculateMinEndDate(tanggalAdendum)}
                     value={tanggalBerakhirAdendum}
                     onChange={(e) => setTanggalBerakhirAdendum(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 outline-none font-medium text-slate-800"
                   />
+                  <p className="text-[10px] text-slate-500 mt-1">Minimal 30 hari (1 bulan) setelah Tanggal Adendum.</p>
                 </div>
               </div>
             </div>

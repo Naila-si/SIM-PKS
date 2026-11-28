@@ -211,19 +211,21 @@ export const ManajemenPerusahaanPage = () => {
               />
             </div>
 
-            <select
-              value={bidangFilter}
-              onChange={(e) => {
-                setBidangFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 focus:ring-2 focus:ring-blue-500/20 outline-none cursor-pointer"
-            >
-              <option value="Semua">Semua Bidang</option>
-              <option value="Pelayanan">Bidang Pelayanan</option>
-              <option value="SW">Bidang SW</option>
-              <option value="IW">Bidang IW</option>
-            </select>
+            {!['pengelola_pks', 'pengelola'].includes((user?.role || '').toLowerCase()) && (
+              <select
+                value={bidangFilter}
+                onChange={(e) => {
+                  setBidangFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 focus:ring-2 focus:ring-blue-500/20 outline-none cursor-pointer"
+              >
+                <option value="Semua">Semua Bidang</option>
+                <option value="Pelayanan">Bidang Pelayanan</option>
+                <option value="SW">Bidang SW</option>
+                <option value="IW">Bidang IW</option>
+              </select>
+            )}
 
             <select
               value={statusMitraFilter}

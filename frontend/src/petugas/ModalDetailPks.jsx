@@ -5,9 +5,10 @@ import { ModalTambahAdendum } from './ModalTambahAdendum';
 import { ModalDetailAdendum } from './ModalDetailAdendum';
 import { ModalHapusAdendum } from './ModalHapusAdendum';
 import { ModalUbahAdendum } from './ModalUbahAdendum';
+import { DocumentUploadModal } from '../components/DocumentUploadModal';
 import {
   X, FileText, Building2, Calendar, Clock, User, CheckCircle2,
-  AlertTriangle, Plus, ShieldCheck, Info, Download, Edit3, Eye, Ban
+  AlertTriangle, Plus, ShieldCheck, Info, Download, Edit3, Eye, Ban, Upload
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
@@ -30,6 +31,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
   const [viewingAdendum, setViewingAdendum] = useState(null);
   const [editingAdendum, setEditingAdendum] = useState(null);
   const [deletingAdendum, setDeletingAdendum] = useState(null);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   // Custom Professional Dialog State
   const [dialog, setDialog] = useState({
@@ -136,6 +138,37 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
     }
   };
 
+  const handleUploadFinalSubmit = async (file) => {
+    setLoading(true);
+    try {
+      const res = await pksService.uploadDokumenFinal(pksId, file);
+      if (res?.success) {
+        if (res.data) {
+          setPks(res.data);
+        }
+        if (onSuccess) onSuccess();
+        showDialog('info', 'Berhasil', 'Dokumen final PKS berhasil diunggah.');
+      } else {
+        showDialog('info', 'Gagal', res?.message || 'Gagal mengunggah dokumen final PKS.');
+      }
+    } catch (err) {
+      showDialog('info', 'Gagal', err.message || 'Terjadi kesalahan saat mengunggah dokumen final.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownloadFinal = async () => {
+    setLoading(true);
+    try {
+      await pksService.downloadFinalFile(pksId, `Dokumen_Final_PKS_${pksId}.pdf`);
+    } catch (err) {
+      showDialog('info', 'Gagal', err.message || 'Gagal mengunduh dokumen final PKS.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (isOpen && pksId) {
       const loadDetail = async () => {
@@ -181,21 +214,23 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
     (user?.nama_pengguna && creatorName && user.nama_pengguna.trim().toLowerCase() === creatorName.trim().toLowerCase()) ||
     isAdmin;
 
-  const isDraft = ['draft', 'draf'].includes((data.status_pks || data.statusPks || 'Draf').toLowerCase());
+  const statusPksLower = (data.status_pks || data.statusPks || 'Draf').toLowerCase();
+  const isDihentikan = ['tidak dilanjutkan', 'dihentikan'].includes(statusPksLower);
+  const isDraft = ['draft', 'draf'].includes(statusPksLower);
   const isPemeriksaanPengelola = ['pemeriksaan pengelola', 'menunggu penyerahan'].includes((data.status_persetujuan || data.statusPersetujuan || '').toLowerCase());
-  const isDisetujui = ['disetujui', 'aktif'].includes((data.status_pks || data.statusPks || '').toLowerCase());
+  const isDisetujui = ['disetujui', 'aktif'].includes(statusPksLower);
   const isDraftPersetujuan = ['draft', 'draf'].includes((data.status_persetujuan || data.statusPersetujuan || 'Draf').toLowerCase());
   
   const statusPers = data.status_persetujuan || data.statusPersetujuan || 'Draf';
   
-  // 1. Petugas Actions (Hanya Petugas Pembuat atau Admin)
-  const canShowSiapDiserahkan = isPetugas && isCreator && (isDraftPersetujuan || statusPers.includes('Revisi'));
-  const canShowEditDraf = isPetugas && isCreator && (isDraftPersetujuan || statusPers.includes('Revisi'));
-  const canShowTambahAdendum = isPetugas && (isCreator || isPengelolaOrAdmin);
+  // 1. Petugas Actions (Hanya Petugas Pembuat atau Admin, dan bukan PKS yang dihentikan)
+  const canShowSiapDiserahkan = !isDihentikan && isPetugas && isCreator && (isDraftPersetujuan || statusPers.includes('Revisi'));
+  const canShowEditDraf = !isDihentikan && isPetugas && isCreator && (isDraftPersetujuan || statusPers.includes('Revisi'));
+  const canShowTambahAdendum = !isDihentikan && isPetugas && (isCreator || isPengelolaOrAdmin);
   
   // 2. Accept Document Action (Sudah Diterima)
   const isUnlocked = !data.locked_by;
-  const isMyTurnToAccept = isUnlocked && (
+  const isMyTurnToAccept = !isDihentikan && isUnlocked && (
     (isPengelolaOrAdmin && statusPers === 'Menunggu Penyerahan') ||
     (isKabag && statusPers === 'Disetujui Pengelola') ||
     (isPimpinan && statusPers === 'Disetujui Kabag')
@@ -203,16 +238,16 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
 
   // 3. Decide Action (Setuju / Revisi)
   const isLockedByMe = data.locked_by === user?.penggunaId;
-  const isMyTurnToDecide = isLockedByMe && (
+  const isMyTurnToDecide = !isDihentikan && isLockedByMe && (
     (isPengelolaOrAdmin && statusPers === 'Pemeriksaan Pengelola') ||
     (isKabag && statusPers === 'Pemeriksaan Kabag') ||
     (isPimpinan && statusPers === 'Pemeriksaan Pimpinan')
   );
 
   // 4. Final Action
-  const canShowDrafDisetujui = isPengelolaOrAdmin && statusPers === 'Disetujui Pimpinan';
+  const canShowDrafDisetujui = !isDihentikan && isPengelolaOrAdmin && statusPers === 'Disetujui Pimpinan';
 
-  const canShowUploadFinal = isPengelolaOrAdmin && isDisetujui;
+  const canShowUploadFinal = !isDihentikan && isPengelolaOrAdmin && isDisetujui;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans">
@@ -518,30 +553,68 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                   </button>
                 </div>
 
-                {/* Right Card: Dokumen PKS Final Warning Box (Matching Image 4) */}
-                <div className="bg-[#FFF9EE] rounded-2xl border border-[#FDE68A] p-5 flex flex-col items-center justify-center text-center space-y-2">
-                  <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center font-bold">
-                    <AlertTriangle className="w-5 h-5" />
+                {/* Right Card: Dokumen PKS Final */}
+                {(data.url_berkas || '').startsWith('pks_finals/') ? (
+                  <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-5 flex flex-col justify-between space-y-4">
+                    <div className="flex items-center space-x-2 border-b border-emerald-200/70 pb-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wider">Dokumen PKS Final</h4>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-emerald-950 text-xs truncate">Dokumen_Final_PKS.pdf</p>
+                        <p className="text-[10px] text-emerald-700">Dokumen bertanda tangan basah</p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={handleDownloadFinal}
+                        className="w-full px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <Download className="w-3.5 h-3.5 mr-1" /> Unduh Dokumen Final
+                      </button>
+                      {canShowUploadFinal && (
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() => setIsUploadModalOpen(true)}
+                          className="w-full px-3 py-1.5 border border-emerald-300 text-emerald-800 font-semibold rounded-xl hover:bg-emerald-100/70 text-[11px] flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
+                        >
+                          <Upload className="w-3.5 h-3.5 mr-1" /> Unggah Ulang Berkas Final
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <h4 className="text-xs font-bold text-amber-900">Dokumen PKS Final</h4>
-                  <p className="text-[11px] text-amber-700 font-medium max-w-xs leading-snug">
-                    Dokumen PKS final yang ditandatangani belum diunggah.
-                  </p>
-                  {canShowUploadFinal ? (
-                    <button
-                      type="button"
-                      onClick={() => showDialog('info', 'Fitur Belum Tersedia', 'Fitur Unggah Dokumen Final (API Menyusul)')}
-                      className="mt-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer flex items-center"
-                    >
-                      <FileText className="w-4 h-4 mr-1.5" />
-                      Unggah Dokumen Final
-                    </button>
-                  ) : (
-                    <p className="text-[10px] text-amber-800/80 pt-1 italic">
-                      Menunggu Pengelola PKS mengunggah dokumen akhir.
+                ) : (
+                  <div className="bg-[#FFF9EE] rounded-2xl border border-[#FDE68A] p-5 flex flex-col items-center justify-center text-center space-y-2">
+                    <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center font-bold">
+                      <AlertTriangle className="w-5 h-5" />
+                    </div>
+                    <h4 className="text-xs font-bold text-amber-900">Dokumen PKS Final</h4>
+                    <p className="text-[11px] text-amber-700 font-medium max-w-xs leading-snug">
+                      Dokumen PKS final yang ditandatangani belum diunggah.
                     </p>
-                  )}
-                </div>
+                    {canShowUploadFinal ? (
+                      <button
+                        type="button"
+                        onClick={() => setIsUploadModalOpen(true)}
+                        className="mt-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer flex items-center"
+                      >
+                        <Upload className="w-4 h-4 mr-1.5" />
+                        Unggah Dokumen Final
+                      </button>
+                    ) : (
+                      <p className="text-[10px] text-amber-800/80 pt-1 italic">
+                        Menunggu Pengelola PKS mengunggah dokumen akhir.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 4. RIWAYAT ADENDUM (MATCHING IMAGE 4) */}
@@ -911,6 +984,15 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
           </div>
         </div>
       )}
+      <DocumentUploadModal
+        isOpen={isUploadModalOpen}
+        onClose={() => setIsUploadModalOpen(false)}
+        onSubmit={handleUploadFinalSubmit}
+        title="Unggah Dokumen Final PKS (PDF)"
+        description="Unggah dokumen scan hasil tanda tangan basah (format PDF maks. 10MB) untuk melengkapi berkas PKS."
+        accept=".pdf"
+        maxMB={10}
+      />
     </div>
   );
 };

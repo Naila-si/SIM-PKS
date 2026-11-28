@@ -153,6 +153,14 @@ class AdendumController extends Controller
             return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
         }
 
+        $diffDays = \Carbon\Carbon::parse($tanggalMulai)->startOfDay()->diffInDays(\Carbon\Carbon::parse($tanggalBerakhir)->startOfDay(), false);
+        if ($diffDays < 30) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal Berakhir Adendum minimal harus 30 hari (1 bulan) dari Tanggal Mulai.'
+            ], 422);
+        }
+
         $adendum = Adendum::create([
             'pks_id' => $parentPks->pks_id,
             'nomor_adendum' => null,
@@ -205,6 +213,18 @@ class AdendumController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $effectiveStart = $request->input('tanggal_mulai', $request->input('tanggalMulai', $adendum->tanggal_mulai));
+        $effectiveEnd = $request->input('tanggal_berakhir', $request->input('tanggalBerakhir', $adendum->tanggal_berakhir));
+        if ($effectiveStart && $effectiveEnd) {
+            $diffDays = \Carbon\Carbon::parse($effectiveStart)->startOfDay()->diffInDays(\Carbon\Carbon::parse($effectiveEnd)->startOfDay(), false);
+            if ($diffDays < 30) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tanggal Berakhir Adendum minimal harus 30 hari (1 bulan) dari Tanggal Mulai.'
+                ], 422);
+            }
         }
 
         $updateData = [];

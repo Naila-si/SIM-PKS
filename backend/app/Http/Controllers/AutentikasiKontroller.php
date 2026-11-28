@@ -40,7 +40,7 @@ class AutentikasiKontroller extends Controller
         if (!$pengguna) {
             return response()->json([
                 'status' => 'gagal',
-                'pesan' => 'Email atau password yang Anda masukkan tidak terdaftar.',
+                'pesan' => 'Email atau Kata Sandi yang Anda masukkan tidak terdaftar.',
             ], 401);
         }
 
@@ -70,7 +70,7 @@ class AutentikasiKontroller extends Controller
         if (!Hash::check($permintaan->password, $pengguna->password)) {
             return response()->json([
                 'status' => 'gagal',
-                'pesan' => 'Email atau password yang Anda masukkan salah.',
+                'pesan' => 'Email atau Kata Sandi yang Anda masukkan salah.',
             ], 401);
         }
 

@@ -105,7 +105,7 @@ export const DashboardKabag = () => {
       pendingKabagTasks.push({
         id: id,
         tipe: 'PKS',
-        nomor: pks.nomor_pks || pks.nomorPKS || 'Draf PKS',
+        nomor: pks.nomor_pks || pks.nomorPKS || '-',
         mitra: pks.mitra?.nama_mitra || pks.mitra?.namaPerusahaan || pks.nama_mitra || 'Mitra Rekanan',
         bidang: targetKey,
         pembuat: pks.pengguna?.nama || pks.pembuat?.nama || 'Petugas JR',
@@ -131,7 +131,7 @@ export const DashboardKabag = () => {
       pendingKabagTasks.push({
         id: id,
         tipe: 'Adendum',
-        nomor: ad.nomor_adendum || ad.nomorAdendum || `Adendum #${id}`,
+        nomor: ad.nomor_adendum || ad.nomorAdendum || '-',
         mitra: pksDoc?.mitra?.nama_mitra || pksDoc?.mitra?.namaPerusahaan || 'Mitra Rekanan',
         bidang: targetKey,
         pembuat: ad.pembuat?.nama || 'Pengelola PKS',

@@ -206,8 +206,23 @@ export const PksRiwayatPage = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const getActionLabel = (action) => {
+    const map = {
+      created: 'Dibuat',
+      updated: 'Diperbarui',
+      deleted: 'Dihapus',
+      ubah: 'Diperbarui',
+    };
+    const key = (action || '').toLowerCase();
+    return map[key] || action || '-';
+  };
+
   const filteredLogs = logs.filter((log) => {
-    if (actionFilter !== 'Semua Aksi' && log.action !== actionFilter) return false;
+    if (actionFilter !== 'Semua Aksi') {
+      const normalized = (log.action || '').toLowerCase();
+      if (actionFilter === 'updated' && normalized !== 'updated' && normalized !== 'ubah') return false;
+      else if (actionFilter !== 'updated' && normalized !== actionFilter) return false;
+    }
     
     if (startDate) {
       const logDate = new Date(log.created_at);
@@ -406,11 +421,11 @@ export const PksRiwayatPage = () => {
                     <td className="px-4 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 rounded-md text-[10px] font-extrabold inline-block ${
                         log.action === 'created' ? 'bg-emerald-100 text-emerald-700' :
-                        log.action === 'updated' ? 'bg-blue-100 text-blue-700' :
+                        (log.action === 'updated' || log.action === 'ubah') ? 'bg-blue-100 text-blue-700' :
                         log.action === 'deleted' ? 'bg-rose-100 text-rose-700' :
                         'bg-slate-100 text-slate-700'
                       }`}>
-                        {(log.action || '-').toUpperCase()}
+                        {getActionLabel(log.action).toUpperCase()}
                       </span>
                     </td>
 

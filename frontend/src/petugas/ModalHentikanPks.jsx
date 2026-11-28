@@ -96,12 +96,8 @@ export const ModalHentikanPks = ({ pks, isOpen, onClose, onSuccess }) => {
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           
-          {/* Card Info PKS yang Dibatalkan */}
+          {/* Card Info Mitra yang Dibatalkan */}
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <div className="flex justify-between items-center text-[11px]">
-              <span className="font-bold text-slate-500 uppercase">Nomor PKS</span>
-              <span className="font-extrabold text-slate-800">{nomorPks}</span>
-            </div>
             <div className="flex justify-between items-center text-[11px]">
               <span className="font-bold text-slate-500 uppercase">Mitra Rekanan</span>
               <span className="font-extrabold text-[#00529C]">{namaMitra}</span>
