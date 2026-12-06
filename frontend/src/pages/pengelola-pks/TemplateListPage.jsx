@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Upload, FileText, Plus, Trash2, CheckCircle2, Clock, Edit3, Power } from 'lucide-react';
 import { ModalPerbaruiTemplate } from './ModalPerbaruiTemplate';
 import { useToast } from '../../context/ToastContext';
+import { formatTanggalIndonesia } from '../../utils/dateHelper';
 
 export const TemplateListPage = () => {
   const { user } = useAuth();
@@ -15,9 +16,17 @@ export const TemplateListPage = () => {
   const isPengelola = userRole === 'pengelola_pks' || userRole === 'pengelola';
   const myBidang = user?.bidang || 'Pelayanan';
 
+  const normalizeBidangKey = (bidangName) => {
+    const b = (bidangName || '').toLowerCase();
+    if (b.includes('sw') || b.includes('sumbangan')) return 'SW';
+    if (b.includes('iw') || b.includes('iuran')) return 'IW';
+    return 'Pelayanan';
+  };
+
   const defaultJenisPks = (bidangName) => {
-    if (bidangName === 'SW') return 'Sumbangan Wajib Dana Kecelakaan Lalu Lintas Jalan (SWDKLLJ)';
-    if (bidangName === 'IW') return 'IWKL Borongan';
+    const key = normalizeBidangKey(bidangName);
+    if (key === 'SW') return 'Sumbangan Wajib Dana Kecelakaan Lalu Lintas Jalan (SWDKLLJ)';
+    if (key === 'IW') return 'Angkutan Sewa Khusus';
     return 'Pelayanan Kesehatan';
   };
 
@@ -211,11 +220,11 @@ export const TemplateListPage = () => {
                 <div className="flex flex-col space-y-1 mt-3">
                   <div className="flex items-center text-[10px] text-slate-400">
                     <Clock className="w-3 h-3 mr-1" />
-                    Dibuat: {new Date(t.created_at).toLocaleDateString('id-ID')}
+                    Dibuat: {formatTanggalIndonesia(t.created_at)}
                   </div>
                   <div className="flex items-center text-[10px] text-slate-400">
                     <Clock className="w-3 h-3 mr-1 text-blue-400" />
-                    Diperbarui: {t.updated_at === t.created_at ? '-' : new Date(t.updated_at).toLocaleDateString('id-ID')}
+                    Diperbarui: {t.updated_at === t.created_at ? '-' : formatTanggalIndonesia(t.updated_at)}
                   </div>
                 </div>
               </div>
@@ -277,11 +286,11 @@ export const TemplateListPage = () => {
                 <div className="flex flex-col space-y-1 mt-3">
                   <div className="flex items-center text-[10px] text-slate-400">
                     <Clock className="w-3 h-3 mr-1" />
-                    Dibuat: {new Date(t.created_at).toLocaleDateString('id-ID')}
+                    Dibuat: {formatTanggalIndonesia(t.created_at)}
                   </div>
                   <div className="flex items-center text-[10px] text-slate-400">
                     <Clock className="w-3 h-3 mr-1 text-blue-400" />
-                    Diperbarui: {t.updated_at === t.created_at ? '-' : new Date(t.updated_at).toLocaleDateString('id-ID')}
+                    Diperbarui: {t.updated_at === t.created_at ? '-' : formatTanggalIndonesia(t.updated_at)}
                   </div>
                 </div>
               </div>
@@ -367,17 +376,19 @@ export const TemplateListPage = () => {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">Jenis PKS</label>
                   <select value={formData.jenis_pks} onChange={e => setFormData({...formData, jenis_pks: e.target.value})} className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    {formData.bidang === 'SW' && (
+                    {normalizeBidangKey(formData.bidang) === 'SW' && (
                       <option value="Sumbangan Wajib Dana Kecelakaan Lalu Lintas Jalan (SWDKLLJ)">Sumbangan Wajib Dana Kecelakaan Lalu Lintas Jalan (SWDKLLJ)</option>
                     )}
-                    {formData.bidang === 'IW' && (
+                    {normalizeBidangKey(formData.bidang) === 'IW' && (
                       <>
-                        <option value="IWKL Borongan">IWKL Borongan</option>
-                        <option value="IWKL Manifest">IWKL Manifest</option>
+                        <option value="Angkutan Sewa Khusus">Angkutan Sewa Khusus</option>
                         <option value="IWKBU">IWKBU</option>
+                        <option value="IWKL Borongan">IWKL Borongan</option>
+                        <option value="IWKL Kupon">IWKL Kupon</option>
+                        <option value="IWKL Manifest">IWKL Manifest</option>
                       </>
                     )}
-                    {formData.bidang === 'Pelayanan' && (
+                    {normalizeBidangKey(formData.bidang) === 'Pelayanan' && (
                       <option value="Pelayanan Kesehatan">Pelayanan Kesehatan</option>
                     )}
                   </select>

@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../../services/authService';
+import {
+  WILAYAH_OPTIONS,
+  DEFAULT_SAMSAT_DATA,
+  mergeSamsatOptions,
+} from '../../constants/wilayahSamsat';
 import { ShieldCheck, Eye, EyeOff, UserCheck, ArrowLeft, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import logoBulat from '../../assets/logo-jr-bulat.png';
 import logoPanjang from '../../assets/logo-jr-panjang.png';
@@ -29,34 +34,23 @@ export const RegisterPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [samsatData, setSamsatData] = useState(DEFAULT_SAMSAT_DATA);
 
-  // Cascading Samsat Options Data Dictionary
-  const SAMSAT_OPTIONS = {
-    'Wilayah Riau': [
-      'Samsat Pekanbaru Kota',
-      'Samsat Pekanbaru Selatan',
-      'Samsat Dumai',
-      'Samsat Duri',
-      'Samsat Bangkinang',
-      'Samsat Rengat',
-    ],
-    'Wilayah Kepulauan Riau': [
-      'Samsat Batam Kota',
-      'Samsat Tanjungpinang',
-      'Samsat Bintan',
-      'Samsat Karimun',
-    ],
-    'Wilayah Sumatera Barat': [
-      'Samsat Padang',
-      'Samsat Bukittinggi',
-      'Samsat Payakumbuh',
-      'Samsat Solok',
-    ],
-  };
+  useEffect(() => {
+    let active = true;
+    authService.getSamsatOptions().then((apiData) => {
+      if (active) {
+        setSamsatData(mergeSamsatOptions(apiData));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    
+
     setFormData((prev) => {
       const updated = {
         ...prev,
@@ -91,8 +85,10 @@ export const RegisterPage = () => {
       return;
     }
 
-    if (formData.jabatan === 'Petugas JR' && (!formData.wilayah || !formData.samsat)) {
-      setError('Petugas JR wajib memilih Wilayah dan Samsat.');
+    const cleanSamsat = formData.samsat.trim();
+
+    if (formData.jabatan === 'Petugas JR' && (!formData.wilayah || !cleanSamsat)) {
+      setError('Petugas JR wajib memilih Wilayah dan mengisi Samsat.');
       return;
     }
 
@@ -118,7 +114,10 @@ export const RegisterPage = () => {
 
     setIsSubmitting(true);
     try {
-      await authService.registerSelf(formData);
+      await authService.registerSelf({
+        ...formData,
+        samsat: formData.jabatan === 'Petugas JR' ? cleanSamsat : formData.samsat,
+      });
       setShowSuccessModal(true);
     } catch (err) {
       setError(err.message || 'Gagal mengirim pendaftaran.');
@@ -127,7 +126,7 @@ export const RegisterPage = () => {
     }
   };
 
-  const availableSamsatList = formData.wilayah ? SAMSAT_OPTIONS[formData.wilayah] || [] : [];
+  const availableSamsatList = formData.wilayah ? samsatData[formData.wilayah] || [] : [];
 
   return (
     <div className="min-h-screen bg-white flex flex-col lg:flex-row font-sans text-slate-800">
@@ -327,9 +326,11 @@ export const RegisterPage = () => {
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20"
                       >
                         <option value="">Pilih Wilayah</option>
-                        <option value="Wilayah Riau">Wilayah Riau</option>
-                        <option value="Wilayah Kepulauan Riau">Wilayah Kepulauan Riau</option>
-                        <option value="Wilayah Sumatera Barat">Wilayah Sumatera Barat</option>
+                        {WILAYAH_OPTIONS.map((w) => (
+                          <option key={w} value={w}>
+                            {w}
+                          </option>
+                        ))}
                       </select>
                     </div>
 

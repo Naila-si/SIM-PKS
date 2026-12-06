@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Adendum;
+use App\Models\Pengguna;
 use App\Models\PksDocument;
 use App\Models\PksTemplate;
 use Illuminate\Support\Facades\Validator;
@@ -331,12 +332,9 @@ class AdendumController extends Controller
             $templateProcessor->setValue('nama_pengelola', htmlspecialchars($doc->mitra->nama_pengelola ?? '', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('jabatan_pengelola', htmlspecialchars($doc->mitra->jabatan ?? '', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('kontak_pengelola', htmlspecialchars($doc->mitra->no_hp_pengelola ?? '', ENT_QUOTES, 'UTF-8'));
-            $templateProcessor->setValue('nomor_pks', htmlspecialchars($doc->nomor_pks ?? '-', ENT_QUOTES, 'UTF-8'));
-            
-            $templateProcessor->setValue('nomor_adendum', htmlspecialchars($adendum->nomor_adendum ?? $adendum->nomorAdendum ?? '-', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('tanggal_mulai', $adendum->tanggal_mulai ?? $adendum->tanggalMulai ?? '-');
             $templateProcessor->setValue('tanggal_berakhir', $adendum->tanggal_berakhir ?? $adendum->tanggalBerakhir ?? '-');
-            $templateProcessor->setValue('ruang_lingkup', htmlspecialchars($adendum->ruang_lingkup_perubahan ?? $adendum->ruangLingkupPerubahan ?? '-', ENT_QUOTES, 'UTF-8'));
+            $templateProcessor->setValue('nama_pimpinan', htmlspecialchars(Pengguna::getNamaPimpinanAktif(), ENT_QUOTES, 'UTF-8'));
 
             $cleanMitra = self::sanitizeFileName($doc->mitra->nama_mitra ?? 'Mitra');
             $fileName = 'Draft_Adendum_' . $cleanMitra . '_' . time() . '.docx';

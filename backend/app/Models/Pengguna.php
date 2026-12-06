@@ -32,6 +32,11 @@ class Pengguna extends Authenticatable
         'bidang',
         'unit_kerja',
         'status',
+        'wajib_ganti_password',
+    ];
+
+    protected $casts = [
+        'wajib_ganti_password' => 'boolean',
     ];
 
     // Field terhitung yang otomatis disertakan pada serialisasi JSON
@@ -103,5 +108,16 @@ class Pengguna extends Authenticatable
     public function pksTemplates()
     {
         return $this->hasMany(PksTemplate::class, 'pengguna_id', 'pengguna_id');
+    }
+
+    /**
+     * Mengambil nama Pimpinan yang sedang aktif menjabat.
+     */
+    public static function getNamaPimpinanAktif(): string
+    {
+        return (string) (self::where('role', 'pimpinan')
+            ->where('status', 'Aktif')
+            ->orderByDesc('pengguna_id')
+            ->value('nama') ?? '');
     }
 }

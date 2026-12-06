@@ -17,6 +17,7 @@ import { ModalUbahPks } from './ModalUbahPks';
 import { ModalDetailAdendum } from './ModalDetailAdendum';
 import { ModalUbahAdendum } from './ModalUbahAdendum';
 import logoEmblem from '../assets/logo-jr-emblem.png';
+import { formatHariTanggalIndonesia, formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const Dashboard = () => {
   const { user } = useAuth();
@@ -67,24 +68,12 @@ export const Dashboard = () => {
         const rawList = Array.isArray(res.data) ? res.data : (Array.isArray(res.data?.data) ? res.data.data : []);
         
         // Filter dokumen khusus yang dibuat oleh Petugas yang sedang login
-        let list = currentUserId
+        const list = currentUserId
           ? rawList.filter(pks => {
               const creatorId = pks.penggunaId || pks.pengguna_id || pks.pengguna?.penggunaId || pks.pengguna?.id;
               return String(creatorId) === String(currentUserId);
             })
           : rawList;
-
-        // Fallback jika petugas belum memiliki dokumen pribadi atau list kosong, tampilkan dokumen sesuai bidang atau seluruh dokumen agar beranda selalu informatif
-        if (list.length === 0 && rawList.length > 0) {
-          const userBidang = (user?.bidang || '').toLowerCase();
-          const bidangFiltered = userBidang
-            ? rawList.filter(p => {
-                const b = (p.bidang || '').toLowerCase();
-                return b.includes(userBidang) || userBidang.includes(b);
-              })
-            : [];
-          list = bidangFiltered.length > 0 ? bidangFiltered : rawList;
-        }
 
         setPksList(list);
 
@@ -173,9 +162,7 @@ export const Dashboard = () => {
     fetchDashboardData();
   }, [user]);
 
-  const formattedToday = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
+  const formattedToday = formatHariTanggalIndonesia();
 
   // Calculate Progress
   const progressPercent = Math.min(100, Math.round((stats.totalTahunIni / TARGET_TAHUNAN) * 100));
@@ -674,13 +661,7 @@ export const Dashboard = () => {
                   const docNomor = item.nomor_pks || item.nomorPKS || item.judul || 'Draf Dokumen';
                   const docMitra = item.mitra?.nama_mitra || item.mitra?.namaPerusahaan || item.nama_mitra || 'Mitra Belum Dipilih';
                   const docJenis = item.jenis_pks || item.jenisPKS || 'Perjanjian Kerja Sama';
-                  const docCreated = item.created_at || item.createdAt
-                    ? new Date(item.created_at || item.createdAt).toLocaleDateString('id-ID', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric'
-                      })
-                    : '-';
+                  const docCreated = formatTanggalIndonesia(item.created_at || item.createdAt);
 
                   return (
                     <tr key={docId} className="hover:bg-slate-50/60 transition-colors">

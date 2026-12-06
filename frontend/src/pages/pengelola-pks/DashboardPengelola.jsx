@@ -12,6 +12,7 @@ import {
   ChevronRight, Shield, Sparkles, FolderKanban, Download, RefreshCw
 } from 'lucide-react';
 import logoEmblem from '../../assets/logo-jr-emblem.png';
+import { formatHariTanggalIndonesia, formatTanggalIndonesia, hitungSelisihHari } from '../../utils/dateHelper';
 
 export const DashboardPengelola = () => {
   const { user } = useAuth();
@@ -63,13 +64,6 @@ export const DashboardPengelola = () => {
         return matchesBidang(docBidang, userBidang);
       });
       let filteredTemplates = allTemplates.filter(t => matchesBidang(t.bidang, userBidang));
-
-      if (filteredPks.length === 0 && allPks.length > 0) {
-        filteredPks = allPks;
-      }
-      if (filteredTemplates.length === 0 && allTemplates.length > 0) {
-        filteredTemplates = allTemplates;
-      }
 
       setPksList(filteredPks);
       setAdendumList(filteredAdendum);
@@ -159,10 +153,8 @@ export const DashboardPengelola = () => {
   const expiringPksList = pksList.filter(p => {
     if (!isPksMasaBerlakuEligible(p)) return false;
     const tgl = p.tanggalBerakhir || p.tanggal_berakhir;
-    if (!tgl) return false;
-    const end = new Date(tgl);
-    const diffDays = Math.ceil((end - now) / (1000 * 60 * 60 * 24));
-    return diffDays <= 30 && diffDays > 0;
+    const diffDays = hitungSelisihHari(tgl);
+    return diffDays !== null && diffDays <= 30 && diffDays >= 0;
   });
 
   // List gabungan meja kerja operasional
@@ -221,13 +213,12 @@ export const DashboardPengelola = () => {
     .filter(isPksMasaBerlakuEligible)
     .map(p => {
       const tgl = p.tanggalBerakhir || p.tanggal_berakhir;
-      if (!tgl) return null;
-      const end = new Date(tgl);
-      const diffDays = Math.ceil((end - now) / (1000 * 60 * 60 * 24));
+      const diffDays = hitungSelisihHari(tgl);
+      if (diffDays === null) return null;
       return {
         ...p,
         diffDays,
-        endDate: end
+        endDate: tgl
       };
     })
     .filter(p => p !== null && p.diffDays <= 60)
@@ -267,7 +258,7 @@ export const DashboardPengelola = () => {
           <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-2 shrink-0">
             <div className="inline-flex items-center space-x-2 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/20 text-xs font-semibold text-white shadow-2xs">
               <Calendar className="w-3.5 h-3.5 text-blue-200" />
-              <span>{new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              <span>{formatHariTanggalIndonesia()}</span>
             </div>
 
             <button
@@ -483,7 +474,7 @@ export const DashboardPengelola = () => {
 
                     {/* Tanggal */}
                     <td className="px-4 py-4 text-slate-500 font-mono text-[11px]">
-                      {new Date(item.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {formatTanggalIndonesia(item.tanggal)}
                     </td>
 
                     {/* Status */}
@@ -570,7 +561,7 @@ export const DashboardPengelola = () => {
             ) : (
               radarExpiringList.map((p, idx) => {
                 const diff = p.diffDays;
-                const isExpired = diff <= 0;
+                const isExpired = diff < 0;
                 const isUrgent = diff <= 30 && !isExpired;
 
                 return (
@@ -589,7 +580,7 @@ export const DashboardPengelola = () => {
                         {p.perusahaan || p.mitra?.nama_perusahaan || p.mitra?.nama_mitra || 'Mitra PKS'}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        {p.nomorPKS || p.nomor_pks || 'Draf'} • Selesai: {p.endDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {p.nomorPKS || p.nomor_pks || 'Draf'} • Selesai: {formatTanggalIndonesia(p.endDate)}
                       </p>
                     </div>
 
@@ -601,7 +592,7 @@ export const DashboardPengelola = () => {
                           ? 'bg-amber-100 text-amber-700'
                           : 'bg-blue-100 text-blue-700'
                       }`}>
-                        {isExpired ? 'Telah Berakhir' : `${diff} Hari Lagi`}
+                        {isExpired ? 'Telah Berakhir' : diff === 0 ? 'Berakhir Hari Ini' : `${diff} Hari Lagi`}
                       </span>
 
                       <button

@@ -9,6 +9,7 @@ import {
   Eye, Edit3, Trash2, Download, Upload, Shield, Calendar
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const ModalUbahPks = ({ isOpen, pksId, onClose, onSuccess }) => {
   const { user } = useAuth();
@@ -133,14 +134,32 @@ export const ModalUbahPks = ({ isOpen, pksId, onClose, onSuccess }) => {
     }
   };
 
+  // Helper tanggal berakhir minimal 30 hari setelah tanggal mulai
+  const getMinEndDate = (startStr) => {
+    if (!startStr) return '';
+    const d = new Date(startStr);
+    if (Number.isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().split('T')[0];
+  };
+
   // Submit Update PKS
   const handleSavePks = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (tanggalMulai && tanggalBerakhir && new Date(tanggalBerakhir) <= new Date(tanggalMulai)) {
-      setErrorMsg('Tanggal Berakhir harus lebih besar dari Tanggal Mulai.');
-      return;
+    if (tanggalMulai && tanggalBerakhir) {
+      const start = new Date(tanggalMulai);
+      const end = new Date(tanggalBerakhir);
+      const diffTime = end.getTime() - start.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 30) {
+        const msg = `Tanggal berakhir tidak diperbolehkan kurang dari 30 hari (1 bulan) dari tanggal mulai. Selisih saat ini: ${diffDays > 0 ? diffDays : 0} hari.`;
+        setErrorMsg(msg);
+        showToast('error', msg, 'Validasi Masa Berlaku PKS');
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -362,11 +381,15 @@ export const ModalUbahPks = ({ isOpen, pksId, onClose, onSuccess }) => {
                     <div className="relative">
                       <input
                         type="date"
+                        min={getMinEndDate(tanggalMulai)}
                         value={tanggalBerakhir || ''}
                         onChange={(e) => setTanggalBerakhir(e.target.value)}
                         className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 font-medium outline-none focus:ring-2 focus:ring-blue-500/20"
                       />
                     </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Minimal berjarak 30 hari dari tanggal mulai berlaku.
+                    </p>
                   </div>
                 </div>
 
@@ -385,9 +408,11 @@ export const ModalUbahPks = ({ isOpen, pksId, onClose, onSuccess }) => {
                     )}
                     {bidang === 'IW' && (
                       <>
-                        <option value="IWKL Manifest">IWKL Manifest</option>
-                        <option value="IWKL Borongan">IWKL Borongan</option>
+                        <option value="Angkutan Sewa Khusus">Angkutan Sewa Khusus</option>
                         <option value="IWKBU">IWKBU</option>
+                        <option value="IWKL Borongan">IWKL Borongan</option>
+                        <option value="IWKL Kupon">IWKL Kupon</option>
+                        <option value="IWKL Manifest">IWKL Manifest</option>
                       </>
                     )}
                     {bidang === 'Pelayanan' && (
@@ -532,9 +557,7 @@ export const ModalUbahPks = ({ isOpen, pksId, onClose, onSuccess }) => {
                     <p className="text-[11px] font-semibold text-slate-500">Tanggal Adendum Terakhir</p>
                     <p className="text-xs font-bold text-slate-900 mt-1">
                       {filteredAdendumList.length > 0
-                        ? (filteredAdendumList[0].tanggal_mulai || filteredAdendumList[0].tanggalMulai
-                            ? new Date(filteredAdendumList[0].tanggal_mulai || filteredAdendumList[0].tanggalMulai).toLocaleDateString('id-ID')
-                            : '-')
+                        ? formatTanggalIndonesia(filteredAdendumList[0].tanggal_mulai || filteredAdendumList[0].tanggalMulai)
                         : '-'}
                     </p>
                   </div>
@@ -565,7 +588,7 @@ export const ModalUbahPks = ({ isOpen, pksId, onClose, onSuccess }) => {
                                 {ad.nomor_adendum || ad.nomorAdendum || ad.nomor || '-'}
                               </td>
                               <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
-                                {(ad.tanggal_mulai || ad.tanggalMulai) ? new Date(ad.tanggal_mulai || ad.tanggalMulai).toLocaleDateString('id-ID') : '-'}
+                                {formatTanggalIndonesia(ad.tanggal_mulai || ad.tanggalMulai)}
                               </td>
                               <td className="px-4 py-3.5 text-slate-800">
                                 {ad.ruang_lingkup || ad.ruangLingkupPerubahan || ad.jenis || '-'}

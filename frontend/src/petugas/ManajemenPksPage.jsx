@@ -10,6 +10,7 @@ import { ModalDetailPks } from './ModalDetailPks';
 import { ModalHapusPks } from './ModalHapusPks';
 import { ModalHentikanPks } from './ModalHentikanPks';
 import { exportPksToExcel } from '../utils/excelReportHelper';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 import {
   Plus, Search, RotateCcw, MoreVertical, Eye, Edit3, Trash2,
   FileText, CheckCircle2, Clock, XCircle, Calendar, Filter, Download,
@@ -65,11 +66,18 @@ export const ManajemenPksPage = () => {
 
         // Jika user adalah Pengelola, dia HANYA boleh melihat PKS yang bidangnya sama dengan bidangnya.
         if (userRole === 'pengelola_pks' || userRole === 'pengelola') {
-          validData = pksRes.data.filter(item => {
-            const docBidang = (item.bidang || '').toLowerCase();
-            const myBidang = (user?.bidang || '').toLowerCase();
-            return docBidang === myBidang;
-          });
+          const matchesBidang = (docBidang, targetBidang) => {
+            if (!targetBidang || targetBidang === 'Lintas Bidang') return true;
+            const d = (docBidang || '').toLowerCase().trim();
+            const u = targetBidang.toLowerCase().trim();
+            if (d === u) return true;
+            if ((d.includes('sw') || d.includes('sumbangan')) && (u.includes('sw') || u.includes('sumbangan'))) return true;
+            if ((d.includes('iw') || d.includes('iuran')) && (u.includes('iw') || u.includes('iuran'))) return true;
+            if (d.includes('pelayanan') && u.includes('pelayanan')) return true;
+            return false;
+          };
+
+          validData = pksRes.data.filter(item => matchesBidang(item.bidang, user?.bidang));
         }
 
         setPksList(validData);
@@ -404,8 +412,8 @@ export const ManajemenPksPage = () => {
 
                       {/* TGL MULAI/AKHIR */}
                       <td className="px-4 py-4 whitespace-nowrap text-[11px]">
-                        <p className="font-bold text-slate-800">{item.tanggal_mulai || item.tglMulai || '-'}</p>
-                        <p className="text-slate-400 text-[10px] font-medium">{item.tanggal_berakhir || item.tglAkhir || '-'}</p>
+                        <p className="font-bold text-slate-800">{formatTanggalIndonesia(item.tanggal_mulai || item.tglMulai)}</p>
+                        <p className="text-slate-400 text-[10px] font-medium">{formatTanggalIndonesia(item.tanggal_berakhir || item.tglAkhir)}</p>
                       </td>
 
                       {/* STATUS Badge */}

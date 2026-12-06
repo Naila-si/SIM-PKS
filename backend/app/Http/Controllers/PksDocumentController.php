@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengguna;
 use App\Models\PksDocument;
 use App\Models\PksTemplate;
 use Illuminate\Http\Request;
@@ -308,9 +309,9 @@ class PksDocumentController extends Controller
             $templateProcessor->setValue('nama_pengelola', htmlspecialchars($doc->mitra->nama_pengelola ?? '', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('jabatan_pengelola', htmlspecialchars($doc->mitra->jabatan ?? '', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('kontak_pengelola', htmlspecialchars($doc->mitra->no_hp_pengelola ?? '', ENT_QUOTES, 'UTF-8'));
-            $templateProcessor->setValue('nomor_pks', htmlspecialchars($doc->nomor_pks ?? '-', ENT_QUOTES, 'UTF-8'));
             $templateProcessor->setValue('tanggal_mulai', $doc->tanggal_mulai);
             $templateProcessor->setValue('tanggal_berakhir', $doc->tanggal_berakhir);
+            $templateProcessor->setValue('nama_pimpinan', htmlspecialchars(Pengguna::getNamaPimpinanAktif(), ENT_QUOTES, 'UTF-8'));
             
             $cleanMitraName = self::sanitizeFileName($doc->mitra->nama_mitra ?? 'Mitra');
             $fileName = 'Draft_PKS_' . $cleanMitraName . '_' . time() . '.docx';

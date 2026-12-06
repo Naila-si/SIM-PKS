@@ -51,7 +51,7 @@ export const PksCreatePage = () => {
   const jenisOptions = {
     'Pelayanan': ['Pelayanan Kesehatan'],
     'SW': ['SWDKLLJ'],
-    'IW': ['IWKBU', 'IWKL Borongan', 'IWKL Manifest']
+    'IW': ['Angkutan Sewa Khusus', 'IWKBU', 'IWKL Borongan', 'IWKL Kupon', 'IWKL Manifest']
   };
 
   // Main PKS Form State (Default Bidang Pelayanan & Jenis PKS pertamanya)
