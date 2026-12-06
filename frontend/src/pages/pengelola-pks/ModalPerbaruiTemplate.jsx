@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, FileText, Upload, Info } from 'lucide-react';
+import { FileDropzone } from '../../components/FileDropzone';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatTanggalIndonesia } from '../../utils/dateHelper';
@@ -18,11 +19,6 @@ export const ModalPerbaruiTemplate = ({ isOpen, templateData, onClose, onSuccess
     versi_template: 1,
     created_at: new Date().toISOString(),
     pengguna: { nama: 'Admin' }
-  };
-
-  const handleFileChange = (e) => {
-    const f = e.target.files[0];
-    if (f) setFile(f);
   };
 
   const handleSubmit = async (e) => {
@@ -125,26 +121,18 @@ export const ModalPerbaruiTemplate = ({ isOpen, templateData, onClose, onSuccess
           {/* Section Upload Template Baru */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-slate-700">Unggah Template Baru</label>
-            <div className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-2xl p-6 text-center bg-slate-50/50 hover:bg-blue-50/30 transition-all cursor-pointer relative flex flex-col items-center justify-center min-h-[140px]">
-              <input
-                type="file"
-                accept=".docx"
-                required
-                onChange={handleFileChange}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              />
-              <div className="w-11 h-11 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
-                <FileText className="w-5 h-5" />
-              </div>
-              <p className="font-bold text-slate-900 text-xs">
-                {file ? file.name : (
-                  <>
-                    Seret file ke sini atau <span className="text-blue-600 underline">klik untuk memilih file.</span>
-                  </>
-                )}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1">.docx (Max 10 MB)</p>
-            </div>
+            <FileDropzone
+              file={file}
+              onFileSelect={setFile}
+              onError={(msg) => {
+                if (msg) showToast('warning', msg, 'Format Tidak Sesuai');
+              }}
+              accept=".docx"
+              maxMB={10}
+              label="Seret & lepas file ke sini, atau klik untuk memilih file"
+              sublabel=".docx (Maks. 10 MB)"
+              className="min-h-[140px] flex flex-col items-center justify-center"
+            />
           </div>
 
           {/* Card 2: Automatic Version Upgrade */}

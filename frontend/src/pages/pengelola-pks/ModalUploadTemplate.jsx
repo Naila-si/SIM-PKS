@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Upload, Copy, Check, Info, FileText } from 'lucide-react';
+import { FileDropzone } from '../../components/FileDropzone';
 
 const PLACEHOLDERS = [
   '{{nomor_pks}}',
@@ -29,11 +30,6 @@ export const ModalUploadTemplate = ({ isOpen, onClose, onSuccess }) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleFileChange = (e) => {
-    const f = e.target.files[0];
-    if (f) setFile(f);
   };
 
   const handleSubmit = (e) => {
@@ -156,22 +152,15 @@ export const ModalUploadTemplate = ({ isOpen, onClose, onSuccess }) => {
                 </h3>
               </div>
 
-              <div className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-2xl p-8 text-center bg-slate-50/50 hover:bg-blue-50/30 transition-all cursor-pointer relative flex flex-col items-center justify-center min-h-[170px]">
-                <input
-                  type="file"
-                  accept=".docx"
-                  required
-                  onChange={handleFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
-                  <FileText className="w-6 h-6" />
-                </div>
-                <p className="font-bold text-slate-900 text-xs">
-                  {file ? file.name : 'Seret file ke sini atau klik untuk memilih file.'}
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1">.docx (Max 10 MB)</p>
-              </div>
+              <FileDropzone
+                file={file}
+                onFileSelect={setFile}
+                accept=".docx"
+                maxMB={10}
+                label="Seret & lepas file ke sini, atau klik untuk memilih file"
+                sublabel=".docx (Maks. 10 MB)"
+                className="min-h-[170px] flex flex-col items-center justify-center"
+              />
             </div>
 
           </div>

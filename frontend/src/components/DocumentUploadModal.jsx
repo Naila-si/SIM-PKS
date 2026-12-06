@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Upload, X, FileCheck, AlertCircle } from 'lucide-react';
+import { Upload, X, AlertCircle } from 'lucide-react';
+import { FileDropzone } from './FileDropzone';
 
 export const DocumentUploadModal = ({ isOpen, onClose, onSubmit, title, description, accept = '.pdf', maxMB = 10 }) => {
   const [file, setFile] = useState(null);
@@ -7,20 +8,6 @@ export const DocumentUploadModal = ({ isOpen, onClose, onSubmit, title, descript
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
-
-  const handleFileChange = (e) => {
-    setError('');
-    const selectedFile = e.target.files[0];
-
-    if (!selectedFile) return;
-
-    if (selectedFile.size > maxMB * 1024 * 1024) {
-      setError(`Ukuran file tidak boleh melebihi ${maxMB}MB.`);
-      return;
-    }
-
-    setFile(selectedFile);
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -71,29 +58,14 @@ export const DocumentUploadModal = ({ isOpen, onClose, onSubmit, title, descript
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="border-2 border-dashed border-slate-200 hover:border-[#00529C] rounded-2xl p-6 text-center bg-slate-50/50 transition-colors">
-            <input
-              type="file"
-              accept={accept}
-              onChange={handleFileChange}
-              className="hidden"
-              id="document-file-input"
-            />
-            <label htmlFor="document-file-input" className="cursor-pointer block space-y-2">
-              <Upload className="w-8 h-8 text-slate-400 mx-auto" />
-              {file ? (
-                <div className="flex items-center justify-center text-xs font-bold text-emerald-700">
-                  <FileCheck className="w-4 h-4 mr-1 text-emerald-600" />
-                  <span>{file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)</span>
-                </div>
-              ) : (
-                <div>
-                  <p className="text-xs font-semibold text-slate-700">Klik untuk memilih file dokumen</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Format: {accept} (Maks. {maxMB}MB)</p>
-                </div>
-              )}
-            </label>
-          </div>
+          <FileDropzone
+            file={file}
+            onFileSelect={setFile}
+            onError={setError}
+            accept={accept}
+            maxMB={maxMB}
+            label="Seret & lepas file dokumen ke sini, atau klik untuk memilih"
+          />
 
           <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
             <button

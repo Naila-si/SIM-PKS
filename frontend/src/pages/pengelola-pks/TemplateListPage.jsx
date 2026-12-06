@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Upload, FileText, Plus, Trash2, CheckCircle2, Clock, Edit3, Power } from 'lucide-react';
 import { ModalPerbaruiTemplate } from './ModalPerbaruiTemplate';
+import { FileDropzone } from '../../components/FileDropzone';
 import { useToast } from '../../context/ToastContext';
 import { formatTanggalIndonesia } from '../../utils/dateHelper';
 
@@ -396,18 +397,17 @@ export const TemplateListPage = () => {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">File Template (.docx)</label>
-                <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-300 border-dashed rounded-xl hover:border-blue-500 bg-slate-50 transition-colors">
-                  <div className="space-y-1 text-center">
-                    <FileText className="mx-auto h-8 w-8 text-slate-400" />
-                    <div className="flex text-xs text-slate-600 mt-2">
-                      <label className="relative cursor-pointer rounded-md font-medium text-[#00529C] hover:text-blue-700 focus-within:outline-none">
-                        <span>Pilih file .docx</span>
-                        <input required type="file" className="sr-only" accept=".docx,.doc" onChange={e => setFormData({...formData, file: e.target.files[0]})} />
-                      </label>
-                    </div>
-                    {formData.file && <p className="text-[10px] text-emerald-600 font-medium">{formData.file.name}</p>}
-                  </div>
-                </div>
+                <FileDropzone
+                  file={formData.file}
+                  onFileSelect={(selectedFile) => setFormData({ ...formData, file: selectedFile })}
+                  onError={(msg) => {
+                    if (msg) showToast('warning', msg, 'Format Tidak Sesuai');
+                  }}
+                  accept=".docx,.doc"
+                  maxMB={10}
+                  label="Seret & lepas file template ke sini, atau klik untuk memilih"
+                  sublabel="Format: .docx / .doc (Maks. 10MB)"
+                />
               </div>
               <div className="pt-2">
                 <button type="submit" className="w-full py-2.5 bg-[#00529C] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#003E75] transition-colors cursor-pointer">
