@@ -16,6 +16,7 @@ import {
   CartesianGrid, Cell, PieChart, Pie, Legend
 } from 'recharts';
 import logoEmblem from '../../assets/logo-jr-emblem.png';
+import { formatHariTanggalIndonesia } from '../../utils/dateHelper';
 
 export const DashboardAdmin = () => {
   const { user } = useAuth();
@@ -55,9 +56,7 @@ export const DashboardAdmin = () => {
     fetchData();
   }, []);
 
-  const formattedToday = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
+  const formattedToday = formatHariTanggalIndonesia();
 
   // Role distribution for Chart
   const roleCounts = {

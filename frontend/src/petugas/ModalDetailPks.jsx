@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
+import { formatTanggalIndonesia, formatTanggalWaktuIndonesia } from '../utils/dateHelper';
 
 export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess }) => {
   const { user } = useAuth();
@@ -678,7 +679,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                                 {displayNomor}
                               </td>
                               <td className="px-3 py-3 text-[11px] whitespace-nowrap text-slate-600 font-semibold">
-                                {(ad.tanggal_mulai || ad.tanggalMulai) ? new Date(ad.tanggal_mulai || ad.tanggalMulai).toLocaleDateString('id-ID') : '-'}
+                                {formatTanggalIndonesia(ad.tanggal_mulai || ad.tanggalMulai)}
                               </td>
                               <td className="px-3 py-3 max-w-xs text-slate-800 font-semibold">
                                 {ad.ruang_lingkup || ad.ruangLingkupPerubahan || '-'}
@@ -755,7 +756,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                     <div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tanggal Dibuat</p>
                       <p className="font-semibold text-slate-800 mt-0.5">
-                        {data.created_at ? new Date(data.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'}) : '-'}
+                        {formatTanggalWaktuIndonesia(data.created_at)}
                       </p>
                     </div>
                   </div>
@@ -768,7 +769,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Terakhir Diperbarui</p>
                       <p className="font-semibold text-slate-800 mt-0.5">
                         {data.updated_at && data.created_at && Math.abs(new Date(data.updated_at) - new Date(data.created_at)) > 5000
-                          ? new Date(data.updated_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'}) 
+                          ? formatTanggalWaktuIndonesia(data.updated_at)
                           : '-'}
                       </p>
                     </div>
@@ -811,7 +812,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                     <div className="flex items-center justify-between">
                       <p className="font-bold text-slate-900">Draf Dibuat</p>
                       <span className="text-[10px] text-slate-400 font-medium">
-                        {data.created_at ? new Date(data.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'}) : '-'}
+                        {formatTanggalWaktuIndonesia(data.created_at)}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-600 mt-0.5">Oleh: {creatorName}</p>
@@ -827,7 +828,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                         <div className="flex items-center justify-between">
                           <p className="font-bold text-slate-900">{riwayat.status_aksi || riwayat.judul || '-'}</p>
                           <span className="text-[10px] text-slate-400 font-medium">
-                            {riwayat.created_at ? new Date(riwayat.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'}) : (riwayat.tanggal || '-')}
+                            {riwayat.created_at ? formatTanggalWaktuIndonesia(riwayat.created_at) : (riwayat.tanggal || '-')}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-600 mt-0.5">Oleh: {riwayat.user?.nama || riwayat.aktor || '-'}</p>

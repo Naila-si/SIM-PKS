@@ -44,6 +44,7 @@ export const ModalProfile = ({ isOpen, onClose }) => {
     setIsSubmittingPass(true);
     try {
       const res = await authService.changePassword(oldPassword, newPassword, confirmPassword);
+      setUser((prev) => (prev ? { ...prev, wajib_ganti_password: false } : prev));
       showToast('success', res.pesan || 'Kata sandi Anda berhasil diperbarui.', 'Berhasil');
       setOldPassword('');
       setNewPassword('');

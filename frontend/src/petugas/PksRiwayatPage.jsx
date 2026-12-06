@@ -7,6 +7,7 @@ import {
   ChevronLeft, ChevronRight, FileText
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { formatTanggalWaktuIndonesia } from '../utils/dateHelper';
 
 // Helper component for formatting JSON nicely
 const FormatJsonValues = ({ data, textColor, borderColor, bgColor }) => {
@@ -19,7 +20,7 @@ const FormatJsonValues = ({ data, textColor, borderColor, bgColor }) => {
       const d = new Date(val);
       if (!isNaN(d.getTime())) {
         return d.toLocaleString('id-ID', {
-          day: 'numeric', month: 'long', year: 'numeric',
+          day: '2-digit', month: 'long', year: 'numeric',
           hour: '2-digit', minute:'2-digit', second: '2-digit'
         });
       }
@@ -85,7 +86,7 @@ const ModalDetailLog = ({ isOpen, onClose, log }) => {
                 <Clock className="w-3.5 h-3.5" />
                 <span className="text-[10px] font-bold uppercase tracking-wider">Waktu Aktivitas</span>
               </div>
-              <p className="font-extrabold text-slate-800 text-sm">{new Date(log.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute:'2-digit'})}</p>
+              <p className="font-extrabold text-slate-800 text-sm">{formatTanggalWaktuIndonesia(log.created_at)}</p>
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-center">
@@ -256,9 +257,7 @@ export const PksRiwayatPage = () => {
     // Convert to CSV
     const headers = ['Waktu', 'Aktor/Pengguna', 'Jabatan/Peran', 'Deskripsi Aktivitas', 'Tipe Aksi'];
     const rows = filteredLogs.map(log => {
-      const time = new Date(log.created_at).toLocaleString('id-ID', {
-        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-      }).replace(',', '');
+      const time = formatTanggalWaktuIndonesia(log.created_at).replace(',', '');
       
       const user = log.user?.nama || log.user?.nama_pengguna || 'Sistem (Otomatis)';
       const role = log.user?.jabatan || '-';
@@ -393,7 +392,7 @@ export const PksRiwayatPage = () => {
                     <td className="px-5 py-4 whitespace-nowrap">
                       <div className="flex items-center space-x-2">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{new Date(log.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'})}</span>
+                        <span>{formatTanggalWaktuIndonesia(log.created_at)}</span>
                       </div>
                     </td>
 

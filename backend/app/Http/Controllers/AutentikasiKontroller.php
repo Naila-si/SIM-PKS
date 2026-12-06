@@ -105,6 +105,7 @@ class AutentikasiKontroller extends Controller
                     'samsat' => $pengguna->samsat,
                     'bidang' => $pengguna->bidang,
                     'status' => $pengguna->status,
+                    'wajib_ganti_password' => (bool) $pengguna->wajib_ganti_password,
                 ],
             ],
         ], 200);
@@ -148,8 +149,9 @@ class AutentikasiKontroller extends Controller
             ], 422);
         }
 
-        // Simpan password baru terenkripsi
+        // Simpan password baru terenkripsi dan matikan penanda wajib ganti password
         $pengguna->password = Hash::make($permintaan->kata_sandi_baru);
+        $pengguna->wajib_ganti_password = false;
         $pengguna->save();
 
         return response()->json([
@@ -204,6 +206,7 @@ class AutentikasiKontroller extends Controller
                 'samsat' => $pengguna->samsat,
                 'bidang' => $pengguna->bidang,
                 'status' => $pengguna->status,
+                'wajib_ganti_password' => (bool) $pengguna->wajib_ganti_password,
             ]
         ], 200);
     }
@@ -236,6 +239,7 @@ class AutentikasiKontroller extends Controller
                     'samsat' => $pengguna->samsat,
                     'bidang' => $pengguna->bidang,
                     'status' => $pengguna->status,
+                    'wajib_ganti_password' => (bool) $pengguna->wajib_ganti_password,
                 ],
             ]);
         }

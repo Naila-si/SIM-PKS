@@ -90,7 +90,7 @@ class PenggunaAwalSeeder extends Seeder
                 'password' => Hash::make('password123'),
                 'nomor_hp' => '081234567890',
                 'role' => 'petugas_jr',
-                'wilayah' => 'Wilayah Riau',
+                'wilayah' => 'Kanwil Riau',
                 'samsat' => 'Samsat Pekanbaru Kota',
                 'status' => 'Aktif',
             ]

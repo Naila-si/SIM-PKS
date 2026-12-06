@@ -12,6 +12,7 @@ import { ModalDetailPks } from '../../petugas/ModalDetailPks';
 import { ModalDetailAdendum } from '../../petugas/ModalDetailAdendum';
 import { ModalUbahPks } from '../../petugas/ModalUbahPks';
 import { ModalUbahAdendum } from '../../petugas/ModalUbahAdendum';
+import { formatTanggalIndonesia } from '../../utils/dateHelper';
 
 export const NotificationPage = () => {
   const navigate = useNavigate();
@@ -324,7 +325,7 @@ export const NotificationPage = () => {
                         {n.tipeDokumen}
                       </span>
                       <span className="text-[11px] text-slate-400 font-medium">
-                        {new Date(n.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {formatTanggalIndonesia(n.timestamp)}
                       </span>
                       {!isRead && (
                         <span className="w-2 h-2 rounded-full bg-blue-600" title="Belum dibaca" />

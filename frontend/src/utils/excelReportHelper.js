@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import logoJrPanjang from '../assets/logo-jr-panjang.png';
+import { formatTanggalIndonesia } from './dateHelper';
 
 /**
  * Helper to fetch image and convert to ArrayBuffer
@@ -17,20 +18,7 @@ const getImageBuffer = async (url) => {
 /**
  * Format date helper to Indonesian locale
  */
-const formatTglIndo = (dateStr) => {
-  if (!dateStr) return '-';
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
-  } catch {
-    return dateStr;
-  }
-};
+const formatTglIndo = (dateStr) => formatTanggalIndonesia(dateStr, dateStr || '-');
 
 const thinBorder = {
   top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -90,11 +78,7 @@ export const exportPksToExcel = async ({ data = [], filters = {}, user = null })
   title2.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
   title2.alignment = { vertical: 'middle' };
 
-  const tglCetak = new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
+  const tglCetak = formatTanggalIndonesia(new Date());
 
   const filterInfo = [];
   if (filters.bidang && filters.bidang !== 'Semua' && filters.bidang !== 'Semua Bidang') filterInfo.push(`Bidang: ${filters.bidang}`);
@@ -265,11 +249,7 @@ export const exportMitraToExcel = async ({ data = [], filters = {}, user = null 
   title2.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
   title2.alignment = { vertical: 'middle' };
 
-  const tglCetak = new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
+  const tglCetak = formatTanggalIndonesia(new Date());
 
   const filterInfo = [];
   if (filters.bidang && filters.bidang !== 'Semua') filterInfo.push(`Bidang: ${filters.bidang}`);

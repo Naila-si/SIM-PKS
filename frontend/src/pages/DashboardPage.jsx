@@ -7,6 +7,7 @@ import { DashboardKabag } from './kabag/DashboardKabag';
 import { DashboardAdmin } from './admin/DashboardAdmin';
 import { dashboardService } from '../services/dashboardService';
 import { Link } from 'react-router-dom';
+import { formatHariTanggalIndonesia } from '../utils/dateHelper';
 import {
   CheckCircle2, AlertTriangle, XCircle, Building2, Calendar, ArrowRight,
   Eye, MoreVertical, FileText, CheckSquare, Clock, Users, Ban
@@ -158,7 +159,7 @@ export const DashboardPage = () => {
         </div>
         <div className="inline-flex items-center space-x-2 bg-white px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-blue-700 shadow-2xs">
           <Calendar className="w-3.5 h-3.5 text-blue-600" />
-          <span>{new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          <span>{formatHariTanggalIndonesia()}</span>
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adendumService } from '../services/adendumService';
 import { StatusBadge } from '../components/StatusBadge';
 import { X, Info, FileText, Download, Save } from 'lucide-react';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const ModalUbahAdendum = ({ isOpen, adendumId, adendumData, pksData, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(false);
@@ -192,7 +193,7 @@ export const ModalUbahAdendum = ({ isOpen, adendumId, adendumData, pksData, onCl
                     <input
                       type="text"
                       disabled
-                      value={activePks?.tanggal_mulai ? new Date(activePks.tanggal_mulai).toLocaleDateString('id-ID', { dateStyle: 'long' }) : (activePks?.tanggalMulai ? new Date(activePks.tanggalMulai).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '-')}
+                      value={formatTanggalIndonesia(activePks?.tanggal_mulai || activePks?.tanggalMulai)}
                       className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl font-medium text-slate-700 cursor-not-allowed"
                     />
                   </div>
@@ -202,7 +203,7 @@ export const ModalUbahAdendum = ({ isOpen, adendumId, adendumData, pksData, onCl
                     <input
                       type="text"
                       disabled
-                      value={activePks?.tanggal_berakhir ? new Date(activePks.tanggal_berakhir).toLocaleDateString('id-ID', { dateStyle: 'long' }) : (activePks?.tanggalBerakhir ? new Date(activePks.tanggalBerakhir).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '-')}
+                      value={formatTanggalIndonesia(activePks?.tanggal_berakhir || activePks?.tanggalBerakhir)}
                       className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl font-medium text-slate-700 cursor-not-allowed"
                     />
                   </div>

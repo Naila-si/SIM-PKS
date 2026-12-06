@@ -3,6 +3,7 @@ import { pksService } from '../services/pksService';
 import { adendumService } from '../services/adendumService';
 import { useAuth } from '../context/AuthContext';
 import { X, AlertTriangle, Info, FileText, Calendar, Building2, Save } from 'lucide-react';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const ModalTambahAdendum = ({ isOpen, pksId, pksInitialData, onClose, onSuccess }) => {
   const { user } = useAuth();
@@ -157,13 +158,13 @@ export const ModalTambahAdendum = ({ isOpen, pksId, pksInitialData, onClose, onS
                   <div>
                     <p className="text-[10px] font-bold text-slate-400 uppercase">Tanggal Mulai PKS</p>
                     <p className="font-medium text-slate-700 mt-0.5">
-                      {pksData?.tanggal_mulai || pksData?.tanggalMulai ? new Date(pksData.tanggal_mulai || pksData.tanggalMulai).toLocaleDateString('id-ID') : '-'}
+                      {formatTanggalIndonesia(pksData?.tanggal_mulai || pksData?.tanggalMulai)}
                     </p>
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-slate-400 uppercase">Tanggal Berakhir PKS</p>
                     <p className="font-medium text-slate-700 mt-0.5">
-                      {pksData?.tanggal_berakhir || pksData?.tanggalBerakhir ? new Date(pksData.tanggal_berakhir || pksData.tanggalBerakhir).toLocaleDateString('id-ID') : '-'}
+                      {formatTanggalIndonesia(pksData?.tanggal_berakhir || pksData?.tanggalBerakhir)}
                     </p>
                   </div>
                 </div>

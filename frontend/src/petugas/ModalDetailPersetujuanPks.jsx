@@ -8,6 +8,7 @@ import { ModalSetujuiPks } from './ModalSetujuiPks';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { pksService } from '../services/pksService';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const ModalDetailPersetujuanPks = ({ isOpen, pksData, onClose, onStatusUpdated, onEditClick }) => {
   const { user } = useAuth();
@@ -297,7 +298,7 @@ export const ModalDetailPersetujuanPks = ({ isOpen, pksData, onClose, onStatusUp
                   </div>
                   <div>
                     <p className="font-extrabold text-slate-900 text-xs">{data.url_berkas ? data.url_berkas.split('/').pop() : '-'}</p>
-                    <p className="text-[10px] text-slate-400 font-medium">{data.updated_at ? new Date(data.updated_at).toLocaleDateString('id-ID') : '-'}</p>
+                    <p className="text-[10px] text-slate-400 font-medium">{formatTanggalIndonesia(data.updated_at)}</p>
                   </div>
                 </div>
 
@@ -343,7 +344,7 @@ export const ModalDetailPersetujuanPks = ({ isOpen, pksData, onClose, onStatusUp
                           {idx === 0 && <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />}
                         </span>
                         <p className="text-[10px] font-bold text-slate-400">
-                          {new Date(item.tanggal || item.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
+                          {formatTanggalIndonesia(item.tanggal || item.created_at)}
                         </p>
                         <p className={`text-xs mt-0.5 ${idx === 0 ? 'font-extrabold text-slate-900' : 'font-bold text-slate-600'}`}>
                           {item.aksi} oleh {item.namaAktor || item.user?.nama || '-'}

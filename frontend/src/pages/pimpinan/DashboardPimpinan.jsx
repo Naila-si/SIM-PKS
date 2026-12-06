@@ -15,6 +15,7 @@ import {
 import { ModalDetailPks } from '../../petugas/ModalDetailPks';
 import { ModalDetailAdendum } from '../../petugas/ModalDetailAdendum';
 import logoEmblem from '../../assets/logo-jr-emblem.png';
+import { formatHariTanggalIndonesia, formatTanggalIndonesia } from '../../utils/dateHelper';
 
 export const DashboardPimpinan = () => {
   const { user } = useAuth();
@@ -52,9 +53,7 @@ export const DashboardPimpinan = () => {
     fetchData();
   }, []);
 
-  const formattedToday = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
+  const formattedToday = formatHariTanggalIndonesia();
 
   const currentYear = new Date().getFullYear();
 
@@ -115,7 +114,7 @@ export const DashboardPimpinan = () => {
         mitra: mitraNama || 'Mitra Rekanan',
         bidang: pks.bidang || 'Pelayanan',
         pembuat: pks.pengguna?.nama || pks.pembuat?.nama || 'Petugas JR',
-        tanggal: createdDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+        tanggal: formatTanggalIndonesia(createdDate),
         status: status
       });
     }
@@ -137,7 +136,7 @@ export const DashboardPimpinan = () => {
         mitra: mitraNama,
         bidang: pksDoc?.bidang || ad.bidang || 'Pelayanan',
         pembuat: ad.pembuat?.nama || 'Pengelola PKS',
-        tanggal: new Date(ad.created_at || ad.createdAt || new Date()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+        tanggal: formatTanggalIndonesia(ad.created_at || ad.createdAt || new Date()),
         status: status
       });
     }

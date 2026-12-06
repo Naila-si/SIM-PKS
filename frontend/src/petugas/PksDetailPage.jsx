@@ -12,6 +12,7 @@ import {
   ArrowLeft, Download, Eye, CheckCircle, Edit3, Trash2, FilePlus, Building2, Calendar, User, History, FileText, Check, XCircle, Upload, AlertCircle
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const PksDetailPage = () => {
   const { id } = useParams();
@@ -459,14 +460,14 @@ export const PksDetailPage = () => {
                     <span className="text-[11px] font-semibold text-slate-400 block uppercase">Tanggal Mulai</span>
                     <span className="text-xs font-bold text-slate-800 flex items-center mt-0.5">
                       <Calendar className="w-3.5 h-3.5 mr-1 text-slate-500" />
-                      {pks.tanggalMulai ? new Date(pks.tanggalMulai).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '-'}
+                      {formatTanggalIndonesia(pks.tanggalMulai)}
                     </span>
                   </div>
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400 block uppercase">Tanggal Berakhir</span>
                     <span className="text-xs font-bold text-slate-800 flex items-center mt-0.5">
                       <Calendar className="w-3.5 h-3.5 mr-1 text-slate-500" />
-                      {pks.tanggalBerakhir ? new Date(pks.tanggalBerakhir).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '-'}
+                      {formatTanggalIndonesia(pks.tanggalBerakhir)}
                     </span>
                   </div>
                 </div>

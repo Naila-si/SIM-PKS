@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { Plus, Search, FileText, Eye, Edit3, Trash2, Calendar, Building2, Download, Layers } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const PksListPage = () => {
   const { user } = useAuth();
@@ -202,7 +203,7 @@ export const PksListPage = () => {
                       <div className="flex items-center">
                         <Calendar className="w-3.5 h-3.5 mr-1 text-slate-400" />
                         <span>
-                          {pks.tanggalMulai ? new Date(pks.tanggalMulai).toLocaleDateString('id-ID') : '-'}
+                          {formatTanggalIndonesia(pks.tanggalMulai)}
                         </span>
                       </div>
                     </td>

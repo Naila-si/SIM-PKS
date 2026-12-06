@@ -13,6 +13,83 @@ use Illuminate\Support\Facades\Hash;
 class PenggunaKontroller extends Controller
 {
     /**
+     * Daftar Opsi Wilayah & Samsat Resmi (Kanwil Riau & Kantor Cabang Dumai)
+     * Digabung dengan data samsat unik yang sudah tersimpan di tabel pengguna (GET /api/pengguna/opsi-samsat)
+     */
+    public function opsiSamsat()
+    {
+        $daftarResmi = [
+            'Kanwil Riau' => [
+                'Samsat Air Molek',
+                'Samsat Bangkinang',
+                'Samsat Kandis',
+                'Samsat Lipat Kain',
+                'Samsat Panam (Tampan)',
+                'Samsat Pangkalan Kerinci',
+                'Samsat Pasir Pengaraian',
+                'Samsat Pekanbaru Kota',
+                'Samsat Pekanbaru Selatan',
+                'Samsat Perawang',
+                'Samsat Rengat',
+                'Samsat Rumbai (Pekanbaru Utara)',
+                'Samsat Selatpanjang',
+                'Samsat Siak Hulu',
+                'Samsat Siak Sri Indrapura',
+                'Samsat Sorek',
+                'Samsat Sungai Guntung',
+                'Samsat Tambusai',
+                'Samsat Tapung',
+                'Samsat Teluk Kuantan',
+                'Samsat Tembilahan',
+                'Samsat Ujung Batu',
+            ],
+            'Kantor Cabang Dumai' => [
+                'Samsat Bagan Batu',
+                'Samsat Bagansiapiapi',
+                'Samsat Bengkalis',
+                'Samsat Dumai',
+                'Samsat Duri',
+                'Samsat Sungai Pakning',
+                'Samsat Ujung Tanjung',
+            ],
+        ];
+
+        $samsatTersimpan = Pengguna::query()
+            ->whereIn('wilayah', array_keys($daftarResmi))
+            ->whereNotNull('samsat')
+            ->where('samsat', '!=', '')
+            ->select('wilayah', 'samsat')
+            ->distinct()
+            ->get();
+
+        foreach ($samsatTersimpan as $row) {
+            $wilayah = $row->wilayah;
+            $samsatBaru = trim((string) $row->samsat);
+            if ($samsatBaru === '' || !isset($daftarResmi[$wilayah])) {
+                continue;
+            }
+
+            $sudahAda = collect($daftarResmi[$wilayah])->contains(
+                fn ($item) => mb_strtolower($item) === mb_strtolower($samsatBaru)
+            );
+
+            if (!$sudahAda) {
+                $daftarResmi[$wilayah][] = $samsatBaru;
+            }
+        }
+
+        foreach ($daftarResmi as $wilayah => $list) {
+            sort($list, SORT_NATURAL | SORT_FLAG_CASE);
+            $daftarResmi[$wilayah] = array_values($list);
+        }
+
+        return response()->json([
+            'status' => 'sukses',
+            'data' => $daftarResmi,
+        ], 200);
+    }
+
+    /**
      * Tampilkan Semua Pengguna (GET /api/pengguna)
      */
     public function tampilkanSemua(Request $permintaan)
@@ -234,6 +311,7 @@ class PenggunaKontroller extends Controller
             'samsat' => $permintaan->samsat ?? null,
             'bidang' => $permintaan->bidang ?? null,
             'status' => $permintaan->status ?? 'Aktif', // Langsung Aktif jika ditambah oleh Admin
+            'wajib_ganti_password' => true, // Password awal dibuat Admin, ingatkan pengguna untuk mengganti
         ]);
 
         return response()->json([
@@ -372,6 +450,7 @@ class PenggunaKontroller extends Controller
         }
 
         $pengguna->password = Hash::make($permintaan->password_baru);
+        $pengguna->wajib_ganti_password = true;
         $pengguna->save();
 
         // Cabut seluruh token akses lama pengguna agar wajib login ulang dengan password baru
@@ -416,9 +495,16 @@ class PenggunaKontroller extends Controller
         // Jika mengisi password baru
         if ($permintaan->filled('password')) {
             $pengguna->password = Hash::make($permintaan->password);
+            if ($isAdmin && !$isSelf) {
+                $pengguna->wajib_ganti_password = true;
+            }
         }
 
         $pengguna->save();
+
+        if ($permintaan->filled('password') && $isAdmin && !$isSelf) {
+            \App\Models\TokenAksesPengguna::cabutSemuaToken($pengguna->pengguna_id);
+        }
 
         return response()->json([
             'status' => 'sukses',

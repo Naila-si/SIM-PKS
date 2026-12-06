@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext';
 import { pksService } from '../services/pksService';
 import { adendumService } from '../services/adendumService';
 import { Clock, AlertTriangle, XCircle, FileText } from 'lucide-react';
+import { formatTanggalIndonesia, hitungSelisihHari } from '../utils/dateHelper';
 
 const NotificationContext = createContext(null);
 
@@ -61,6 +62,56 @@ export const NotificationProvider = ({ children }) => {
         return false;
       };
 
+      const buatNotifMasaBerlaku = ({
+        idPrefix,
+        targetId,
+        tipeDokumen,
+        nomor,
+        mitraNama,
+        tglBerakhir,
+        timestamp,
+      }) => {
+        const diffDays = hitungSelisihHari(tglBerakhir);
+        if (diffDays === null) return;
+
+        const tglFormatted = formatTanggalIndonesia(tglBerakhir);
+
+        if (diffDays >= 0 && diffDays <= 30) {
+          const isToday = diffDays === 0;
+          notifs.push({
+            id: `${idPrefix}-expiring-${targetId}`,
+            targetId,
+            tipeDokumen,
+            title: `${tipeDokumen} Segera Berakhir: ${nomor}`,
+            description: isToday
+              ? `Masa berlaku ${tipeDokumen} bersama ${mitraNama} berakhir hari ini (${tglFormatted}). Harap persiapkan perpanjangan atau pembuatan Adendum.`
+              : `Masa berlaku ${tipeDokumen} bersama ${mitraNama} tersisa ${diffDays} hari lagi (berakhir pada ${tglFormatted}). Harap persiapkan perpanjangan atau pembuatan Adendum.`,
+            type: 'Masa Berlaku',
+            category: 'Segera Berakhir',
+            status: isToday ? 'Berakhir hari ini' : `${diffDays} hari lagi`,
+            timestamp,
+            color: 'amber',
+            icon: AlertTriangle,
+            actionUrl: `/notifications`,
+          });
+        } else if (diffDays < 0) {
+          notifs.push({
+            id: `${idPrefix}-expired-${targetId}`,
+            targetId,
+            tipeDokumen,
+            title: `${tipeDokumen} Telah Berakhir: ${nomor}`,
+            description: `Masa berlaku ${tipeDokumen} bersama ${mitraNama} telah berakhir sejak ${Math.abs(diffDays)} hari yang lalu (${tglFormatted}).`,
+            type: 'Masa Berlaku',
+            category: 'Telah Berakhir',
+            status: 'Telah Berakhir',
+            timestamp,
+            color: 'rose',
+            icon: XCircle,
+            actionUrl: `/notifications`,
+          });
+        }
+      };
+
       // 1. Process PKS Documents: Fokus 100% pada Status Masa Berlaku (Segera Berakhir H-30 & Telah Berakhir)
       pksList.forEach(pks => {
         const id = pks.pksId || pks.id;
@@ -74,44 +125,22 @@ export const NotificationProvider = ({ children }) => {
         // Filter bidang untuk Pengelola (jika memiliki bidang khusus). Admin, Pimpinan, Kabag melihat semua.
         if (!isBidangMatch(bidang)) return;
 
+        // Abaikan PKS yang dihentikan / tidak dilanjutkan
+        if (statusPks === 'Tidak Dilanjutkan') return;
+
         // Hanya dokumen yang aktif atau disetujui yang diperiksa masa berlakunya
         const isDocActive = status === 'Disetujui' || statusPks === 'Aktif' || statusPks === 'Segera Berakhir' || statusPks === 'Telah Berakhir' || statusPks === 'Berakhir';
 
         if (tglBerakhir && isDocActive) {
-          const endDate = new Date(tglBerakhir);
-          const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-          if (diffDays <= 30 && diffDays > 0) {
-            notifs.push({
-              id: `pks-expiring-${id}`,
-              targetId: id,
-              tipeDokumen: 'PKS',
-              title: `PKS Segera Berakhir: ${nomor}`,
-              description: `Masa berlaku PKS bersama ${mitraNama} tersisa ${diffDays} hari lagi (berakhir pada ${endDate.toLocaleDateString('id-ID')}). Harap persiapkan perpanjangan atau pembuatan Adendum.`,
-              type: 'Masa Berlaku',
-              category: 'Segera Berakhir',
-              status: `${diffDays} hari lagi`,
-              timestamp: pks.updatedAt || pks.updated_at || pks.created_at || new Date().toISOString(),
-              color: 'amber',
-              icon: AlertTriangle,
-              actionUrl: `/notifications`
-            });
-          } else if (diffDays <= 0) {
-            notifs.push({
-              id: `pks-expired-${id}`,
-              targetId: id,
-              tipeDokumen: 'PKS',
-              title: `PKS Telah Berakhir: ${nomor}`,
-              description: `Masa berlaku PKS bersama ${mitraNama} telah berakhir sejak ${Math.abs(diffDays)} hari yang lalu (${endDate.toLocaleDateString('id-ID')}).`,
-              type: 'Masa Berlaku',
-              category: 'Telah Berakhir',
-              status: 'Telah Berakhir',
-              timestamp: pks.updatedAt || pks.updated_at || pks.created_at || new Date().toISOString(),
-              color: 'rose',
-              icon: XCircle,
-              actionUrl: `/notifications`
-            });
-          }
+          buatNotifMasaBerlaku({
+            idPrefix: 'pks',
+            targetId: id,
+            tipeDokumen: 'PKS',
+            nomor,
+            mitraNama,
+            tglBerakhir,
+            timestamp: pks.updatedAt || pks.updated_at || pks.created_at || new Date().toISOString(),
+          });
         }
       });
 
@@ -124,46 +153,23 @@ export const NotificationProvider = ({ children }) => {
         const docBidang = pksDoc?.bidang || '';
         const tglBerakhir = ad.tanggal_berakhir_baru || ad.tanggalBerakhirBaru || ad.tanggalBerakhir || ad.tanggal_berakhir;
         const status = ad.statusPersetujuan || ad.status_persetujuan || '';
+        const statusAdendum = ad.statusAdendum || ad.status_adendum || '';
 
         if (!isBidangMatch(docBidang)) return;
+        if (statusAdendum === 'Tidak Dilanjutkan') return;
 
         const isApproved = status === 'Disetujui' || status === 'Selesai' || status === 'Draf Adendum Disetujui';
 
         if (tglBerakhir && isApproved) {
-          const endDate = new Date(tglBerakhir);
-          const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-
-          if (diffDays <= 30 && diffDays > 0) {
-            notifs.push({
-              id: `ad-expiring-${id}`,
-              targetId: id,
-              tipeDokumen: 'Adendum',
-              title: `Adendum Segera Berakhir: ${nomor}`,
-              description: `Masa berlaku Adendum untuk ${mitraNama} tersisa ${diffDays} hari lagi (hingga ${endDate.toLocaleDateString('id-ID')}).`,
-              type: 'Masa Berlaku',
-              category: 'Segera Berakhir',
-              status: `${diffDays} hari lagi`,
-              timestamp: ad.updatedAt || ad.updated_at || ad.created_at || new Date().toISOString(),
-              color: 'amber',
-              icon: AlertTriangle,
-              actionUrl: `/notifications`
-            });
-          } else if (diffDays <= 0) {
-            notifs.push({
-              id: `ad-expired-${id}`,
-              targetId: id,
-              tipeDokumen: 'Adendum',
-              title: `Adendum Telah Berakhir: ${nomor}`,
-              description: `Masa berlaku Adendum untuk ${mitraNama} telah berakhir sejak ${Math.abs(diffDays)} hari yang lalu (${endDate.toLocaleDateString('id-ID')}).`,
-              type: 'Masa Berlaku',
-              category: 'Telah Berakhir',
-              status: 'Telah Berakhir',
-              timestamp: ad.updatedAt || ad.updated_at || ad.created_at || new Date().toISOString(),
-              color: 'rose',
-              icon: XCircle,
-              actionUrl: `/notifications`
-            });
-          }
+          buatNotifMasaBerlaku({
+            idPrefix: 'ad',
+            targetId: id,
+            tipeDokumen: 'Adendum',
+            nomor,
+            mitraNama,
+            tglBerakhir,
+            timestamp: ad.updatedAt || ad.updated_at || ad.created_at || new Date().toISOString(),
+          });
         }
       });
 

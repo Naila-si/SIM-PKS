@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, User, Mail, Phone, MapPin, Building, ShieldCheck, Calendar, Clock, Crown, Edit2 } from 'lucide-react';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 const ROLE_LABELS = {
   admin_utama: 'Administrator Utama',
@@ -103,7 +104,7 @@ export const UserDetailModal = ({ isOpen, onClose, user, onEdit }) => {
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Penugasan Samsat</p>
                   <p className="font-bold text-slate-900 text-xs mt-0.5">{user.samsat || '-'}</p>
-                  <p className="text-[11px] text-slate-500 font-medium">{user.wilayah || 'Wilayah Riau'}</p>
+                  <p className="text-[11px] text-slate-500 font-medium">{user.wilayah || 'Kanwil Riau'}</p>
                 </div>
               </div>
             )}
@@ -129,11 +130,7 @@ export const UserDetailModal = ({ isOpen, onClose, user, onEdit }) => {
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Waktu Terdaftar</p>
                 <p className="font-bold text-slate-900 text-xs mt-0.5">
-                  {user.createdAt ? new Date(user.createdAt).toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric'
-                  }) : '12 Januari 2026'}
+                  {user.createdAt ? formatTanggalIndonesia(user.createdAt) : '12 Januari 2026'}
                 </p>
               </div>
             </div>

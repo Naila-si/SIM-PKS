@@ -4,6 +4,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { CustomDialog } from '../components/CustomDialog';
 import { DocumentUploadModal } from '../components/DocumentUploadModal';
+import { formatTanggalIndonesia, formatTanggalWaktuIndonesia } from '../utils/dateHelper';
 import { X, FileText, AlertTriangle, Download, Eye, Edit3, Trash2, Clock, CheckCircle2, Check, XCircle, Upload } from 'lucide-react';
 
 export const ModalDetailAdendum = ({ isOpen, adendumId, adendumData, onClose, onEditClick, onDeleteClick, onSuccess }) => {
@@ -216,14 +217,14 @@ export const ModalDetailAdendum = ({ isOpen, adendumId, adendumData, onClose, on
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tanggal Mulai</p>
                   <p className="font-semibold text-slate-700 text-xs mt-0.5">
-                    {adendum?.tanggalMulai ? new Date(adendum.tanggalMulai).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '-'}
+                    {formatTanggalIndonesia(adendum?.tanggalMulai)}
                   </p>
                 </div>
 
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tanggal Berakhir</p>
                   <p className="font-semibold text-slate-700 text-xs mt-0.5">
-                    {adendum?.tanggalBerakhir ? new Date(adendum.tanggalBerakhir).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '-'}
+                    {formatTanggalIndonesia(adendum?.tanggalBerakhir)}
                   </p>
                 </div>
               </div>
@@ -340,7 +341,7 @@ export const ModalDetailAdendum = ({ isOpen, adendumId, adendumData, onClose, on
                   <div className="flex items-center justify-between">
                     <p className="font-bold text-slate-900">Draf Dibuat</p>
                     <span className="text-[10px] text-slate-400 font-medium">
-                      {adendum?.created_at ? new Date(adendum.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'}) : (adendum?.createdAt ? new Date(adendum.createdAt).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'}) : '-')}
+                      {formatTanggalWaktuIndonesia(adendum?.created_at || adendum?.createdAt)}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-600 mt-0.5">Oleh: {adendum?.pembuat?.nama || adendum?.pembuat?.nama_pengguna || 'Petugas'}</p>
@@ -358,7 +359,7 @@ export const ModalDetailAdendum = ({ isOpen, adendumId, adendumData, onClose, on
                           {riwayat.status_aksi === 'Menunggu Penyerahan' ? 'Dokumen fisik siap diserahkan oleh Petugas' : (riwayat.status_aksi || riwayat.judul || '-')}
                         </p>
                         <span className="text-[10px] text-slate-400 font-medium">
-                          {riwayat.created_at ? new Date(riwayat.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'}) : (riwayat.tanggal || '-')}
+                          {riwayat.created_at ? formatTanggalWaktuIndonesia(riwayat.created_at) : (riwayat.tanggal || '-')}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600 mt-0.5">Oleh: {riwayat.user?.nama || riwayat.user?.nama_pengguna || riwayat.aktor || '-'}</p>

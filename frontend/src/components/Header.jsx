@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ModalProfile } from './ModalProfile';
 import { pksService } from '../services/pksService';
 import { mitraService } from '../services/mitraService';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const Header = () => {
   const { user } = useAuth();
@@ -17,6 +18,7 @@ export const Header = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isPasswordReminderDismissed, setIsPasswordReminderDismissed] = useState(false);
   const [pksPool, setPksPool] = useState([]);
   const [mitraPool, setMitraPool] = useState([]);
 
@@ -310,7 +312,7 @@ export const Header = () => {
                             {n.type}
                           </span>
                           <span className="text-[10px] text-slate-400 font-medium">
-                            {new Date(n.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                            {formatTanggalIndonesia(n.timestamp)}
                           </span>
                         </div>
                         <p className="font-bold text-slate-900 text-xs leading-snug line-clamp-2">{n.title}</p>
@@ -361,6 +363,62 @@ export const Header = () => {
           </div>
         </button>
       </div>
+
+      {/* Modal Pengingat Ganti Kata Sandi (Setelah Reset oleh Admin Utama) */}
+      {user?.wajib_ganti_password && !isPasswordReminderDismissed && !isProfileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs font-sans">
+          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center">
+                  <KeyRound className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold tracking-wide">Pengingat Ganti Kata Sandi</h3>
+                  <p className="text-[11px] text-amber-100 font-medium">Keamanan Akun SIM-PKS</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPasswordReminderDismissed(true)}
+                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="flex items-start space-x-3 bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  Kata sandi Anda baru saja direset oleh <span className="font-bold text-slate-900">Administrator Utama</span>. Demi keamanan akun, segera ganti dengan kata sandi pribadi Anda sendiri.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end space-x-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsPasswordReminderDismissed(true)}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  Nanti Saja
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPasswordReminderDismissed(true);
+                    setIsProfileModalOpen(true);
+                  }}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#00529C] hover:bg-blue-800 shadow-sm transition-colors flex items-center space-x-1.5 cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Ganti Kata Sandi Sekarang</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal Profile & Ganti Kata Sandi */}
       {isProfileModalOpen && (

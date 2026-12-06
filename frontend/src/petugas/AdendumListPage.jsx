@@ -5,6 +5,7 @@ import { pksService } from '../services/pksService';
 import { StatusBadge } from '../components/StatusBadge';
 import { ArrowLeft, Plus, Download, Check, FileText } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const AdendumListPage = () => {
   const { id } = useParams(); // pksId
@@ -119,7 +120,7 @@ export const AdendumListPage = () => {
                   </div>
                   <p className="text-xs text-slate-700">{item.ruangLingkupPerubahan}</p>
                   <p className="text-[11px] text-slate-400">
-                    Masa Berlaku: {new Date(item.tanggalMulai).toLocaleDateString('id-ID')} s/d {new Date(item.tanggalBerakhir).toLocaleDateString('id-ID')}
+                    Masa Berlaku: {formatTanggalIndonesia(item.tanggalMulai)} s/d {formatTanggalIndonesia(item.tanggalBerakhir)}
                   </p>
                 </div>
 

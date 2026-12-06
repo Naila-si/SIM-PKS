@@ -52,8 +52,28 @@ export const authService = {
     }
   },
 
-  // 2. Fetch Current Active User Profile
+  // 2. Fetch Current Active User Profile (Sinkronkan dengan backend agar status wajib_ganti_password selalu terbaru)
   me: async () => {
+    const token = localStorage.getItem('pks_auth_token') || localStorage.getItem('pks_token');
+    if (token) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/autentikasi/sesi-saya`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+        const resData = await response.json();
+        if (response.ok && resData.status === 'sukses' && resData.data) {
+          localStorage.setItem('pks_user', JSON.stringify(resData.data));
+          return { success: true, data: resData.data };
+        }
+      } catch {
+        // Fallback ke localStorage jika jaringan bermasalah
+      }
+    }
+
     const savedUser = localStorage.getItem('pks_user');
     if (savedUser) {
       try {
@@ -395,6 +415,23 @@ export const authService = {
       }
     } catch (err) {
       throw new Error(err.message || 'Gagal menghapus pengguna.');
+    }
+  },
+
+  // 15. Ambil Daftar Opsi Wilayah & Samsat (Resmi + Samsat Baru dari Database)
+  getSamsatOptions: async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/pengguna/opsi-samsat`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const resData = await response.json();
+      if (response.ok && resData.status === 'sukses') {
+        return resData.data || {};
+      }
+      return {};
+    } catch {
+      return {};
     }
   },
 };

@@ -490,7 +490,7 @@ export const UserListPage = () => {
                       <td className="px-6 py-4 text-slate-700">
                         {item.role === 'petugas_jr' ? (
                           <div>
-                            <p className="font-bold text-xs text-slate-800">{item.wilayah || 'Wilayah Riau'}</p>
+                            <p className="font-bold text-xs text-slate-800">{item.wilayah || 'Kanwil Riau'}</p>
                             <p className="text-[10px] text-slate-500">{item.samsat || '-'}</p>
                           </div>
                         ) : (

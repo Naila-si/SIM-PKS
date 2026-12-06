@@ -58,10 +58,23 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUser = (updater) => {
+    setUser((prev) => {
+      const nextUser = typeof updater === 'function' ? updater(prev) : updater;
+      if (nextUser) {
+        localStorage.setItem('pks_user', JSON.stringify(nextUser));
+      } else {
+        localStorage.removeItem('pks_user');
+      }
+      return nextUser;
+    });
+  };
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        setUser: updateUser,
         token,
         loading,
         login,

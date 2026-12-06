@@ -8,6 +8,7 @@ import { ModalDetailAdendum } from './ModalDetailAdendum';
 import { ModalUbahPks } from './ModalUbahPks';
 import { ModalUbahAdendum } from './ModalUbahAdendum';
 import { useAuth } from '../context/AuthContext';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 import {
   RotateCcw, Eye, ChevronLeft, ChevronRight, CheckSquare,
   TrendingUp, AlertCircle, FileText, Check, XCircle, Edit3, Send,
@@ -86,9 +87,7 @@ export const PersetujuanPksPage = () => {
             perusahaan: item.mitra?.nama_mitra || item.mitra?.namaPerusahaan || '-',
             petugas: item.pengguna?.nama || item.pengguna?.nama_pengguna || item.pembuat?.nama || item.pembuat?.nama_pengguna || '-',
             pembuat_id: item.pengguna_id || item.penggunaId || item.pembuat_id || item.pengguna?.pengguna_id || item.pengguna?.penggunaId,
-            tglPengajuan: (item.created_at || item.createdAt)
-              ? new Date(item.created_at || item.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-              : '-',
+            tglPengajuan: formatTanggalIndonesia(item.created_at || item.createdAt),
             rawDate: item.created_at || item.createdAt || '',
             statusPks: item.status_pks || item.statusPks || 'Draf',
             statusPersetujuan: item.status_persetujuan || item.statusPersetujuan || 'Draf',
@@ -114,9 +113,7 @@ export const PersetujuanPksPage = () => {
             perusahaan: pksDoc?.mitra?.nama_mitra || pksDoc?.mitra?.namaPerusahaan || '-',
             petugas: item.pembuat?.nama || item.pembuat?.nama_pengguna || pksDoc?.pengguna?.nama || pksDoc?.pengguna?.nama_pengguna || pksDoc?.pembuat?.nama || '-',
             pembuat_id: item.pembuat_id || item.pengguna_id || item.penggunaId || pksDoc?.pengguna_id || pksDoc?.penggunaId,
-            tglPengajuan: (item.created_at || item.createdAt)
-              ? new Date(item.created_at || item.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-              : '-',
+            tglPengajuan: formatTanggalIndonesia(item.created_at || item.createdAt),
             rawDate: item.created_at || item.createdAt || '',
             statusPks: item.status_adendum || item.statusAdendum || ((item.statusPersetujuan === 'Disetujui' || item.statusPersetujuan === 'Selesai') ? 'Aktif' : 'Draf'),
             statusAdendum: item.status_adendum || item.statusAdendum || 'Draf',

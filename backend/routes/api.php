@@ -24,6 +24,7 @@ use App\Http\Controllers\SystemLogController;
 // =========================================================================
 Route::post('autentikasi/masuk', [AutentikasiKontroller::class, 'masuk']);
 Route::post('pengguna/daftar', [PenggunaKontroller::class, 'registrasiMandiri']);
+Route::get('pengguna/opsi-samsat', [PenggunaKontroller::class, 'opsiSamsat']);
 
 // =========================================================================
 // 2. RUTE TERPROTEKSI AUTENTIKASI (MEMERLUKAN TOKEN VALID)

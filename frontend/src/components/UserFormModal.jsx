@@ -1,33 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, Save, AlertCircle } from 'lucide-react';
 import { authService } from '../services/authService';
-
-const SAMSAT_DATA = {
-  'Wilayah Riau': [
-    'Samsat Pekanbaru Kota',
-    'Samsat Pekanbaru Selatan',
-    'Samsat Dumai',
-    'Samsat Duri',
-    'Samsat Bengkalis',
-    'Samsat Kampar (Bangkinang)',
-    'Samsat Indragiri Hulu (Rengat)',
-  ],
-  'Wilayah Kepulauan Riau': [
-    'Samsat Batam Kota',
-    'Samsat Batam Center',
-    'Samsat Batam Batu Ampar',
-    'Samsat Tanjungpinang',
-    'Samsat Bintan',
-    'Samsat Karimun',
-  ],
-  'Wilayah Sumatera Barat': [
-    'Samsat Padang',
-    'Samsat Bukittinggi',
-    'Samsat Payakumbuh',
-    'Samsat Solok',
-    'Samsat Pesisir Selatan',
-  ],
-};
+import {
+  WILAYAH_OPTIONS,
+  DEFAULT_SAMSAT_DATA,
+  mergeSamsatOptions,
+} from '../constants/wilayahSamsat';
 
 const BIDANG_OPTIONS = [
   'Sumbangan Wajib (SW)',
@@ -42,14 +20,16 @@ const ROLE_OPTIONS = [
 
 const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
   const isEdit = !!userToEdit;
+  const [samsatData, setSamsatData] = useState(DEFAULT_SAMSAT_DATA);
+  const [isCustomSamsat, setIsCustomSamsat] = useState(false);
   const [formData, setFormData] = useState({
     nama: '',
     email: '',
     nomorHp: '',
     password: '',
     role: 'petugas_jr',
-    wilayah: 'Wilayah Riau',
-    samsat: SAMSAT_DATA['Wilayah Riau'][0],
+    wilayah: WILAYAH_OPTIONS[0],
+    samsat: DEFAULT_SAMSAT_DATA[WILAYAH_OPTIONS[0]][0],
     bidang: 'Sumbangan Wajib (SW)',
     status: 'Aktif',
   });
@@ -57,11 +37,27 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    authService.getSamsatOptions().then((apiData) => {
+      if (active) {
+        setSamsatData(mergeSamsatOptions(apiData));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     if (userToEdit) {
-      const w = userToEdit.wilayah || 'Wilayah Riau';
-      const samsatList = SAMSAT_DATA[w] || [];
+      const w = WILAYAH_OPTIONS.includes(userToEdit.wilayah)
+        ? userToEdit.wilayah
+        : WILAYAH_OPTIONS[0];
+      const samsatList = samsatData[w] || [];
       const s = userToEdit.samsat || (samsatList.length > 0 ? samsatList[0] : '');
 
+      setIsCustomSamsat(Boolean(s) && !samsatList.includes(s));
       setFormData({
         nama: userToEdit.nama || '',
         email: userToEdit.email || '',
@@ -74,20 +70,23 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
         status: userToEdit.status || (userToEdit.isActive ? 'Aktif' : 'Nonaktif'),
       });
     } else {
+      const defaultWilayah = WILAYAH_OPTIONS[0];
+      const defaultList = samsatData[defaultWilayah] || [];
+      setIsCustomSamsat(false);
       setFormData({
         nama: '',
         email: '',
         nomorHp: '',
         password: '',
         role: 'petugas_jr',
-        wilayah: 'Wilayah Riau',
-        samsat: SAMSAT_DATA['Wilayah Riau'][0],
+        wilayah: defaultWilayah,
+        samsat: defaultList[0] || '',
         bidang: 'Sumbangan Wajib (SW)',
         status: 'Aktif',
       });
     }
     setError(null);
-  }, [userToEdit, isOpen]);
+  }, [userToEdit, isOpen, samsatData]);
 
   const handleRoleChange = (e) => {
     const newRole = e.target.value;
@@ -99,7 +98,8 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
 
   const handleWilayahChange = (e) => {
     const selectedW = e.target.value;
-    const samsatList = SAMSAT_DATA[selectedW] || [];
+    const samsatList = samsatData[selectedW] || [];
+    setIsCustomSamsat(false);
     setFormData((prev) => ({
       ...prev,
       wilayah: selectedW,
@@ -113,14 +113,25 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
     setError(null);
 
     try {
+      const cleanSamsat = (formData.samsat || '').trim();
+      if (formData.role === 'petugas_jr' && !cleanSamsat) {
+        setError('Nama Samsat wajib diisi untuk Petugas JR.');
+        setLoading(false);
+        return;
+      }
+
+      const payload = {
+        ...formData,
+        samsat: formData.role === 'petugas_jr' ? cleanSamsat : formData.samsat,
+      };
+
       if (isEdit) {
-        const payload = { ...formData };
         if (!payload.password) {
           delete payload.password;
         }
         await authService.updateUser(userToEdit.penggunaId, payload);
       } else {
-        await authService.addUserByAdmin(formData);
+        await authService.addUserByAdmin(payload);
       }
 
       onSuccess();
@@ -136,7 +147,7 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
   if (!isOpen) return null;
 
   const isPresetUser = ['admin_utama', 'kabag', 'pimpinan'].includes(formData.role);
-  const samsatOptions = SAMSAT_DATA[formData.wilayah] || [];
+  const samsatOptions = samsatData[formData.wilayah] || [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in font-sans">
@@ -285,41 +296,27 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Wilayah</label>
                   <select
-                    value={Object.keys(SAMSAT_DATA).includes(formData.wilayah) ? formData.wilayah : '__custom__'}
-                    onChange={(e) => {
-                      if (e.target.value === '__custom__') {
-                        setFormData({ ...formData, wilayah: '', samsat: '' });
-                      } else {
-                        handleWilayahChange(e);
-                      }
-                    }}
+                    value={formData.wilayah}
+                    onChange={handleWilayahChange}
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none"
                   >
-                    {Object.keys(SAMSAT_DATA).map((w) => (
+                    {WILAYAH_OPTIONS.map((w) => (
                       <option key={w} value={w}>
                         {w}
                       </option>
                     ))}
-                    <option value="__custom__">+ Tambah Wilayah Lainnya...</option>
                   </select>
-                  {!Object.keys(SAMSAT_DATA).includes(formData.wilayah) && (
-                    <input
-                      type="text"
-                      value={formData.wilayah}
-                      onChange={(e) => setFormData({ ...formData, wilayah: e.target.value })}
-                      placeholder="Ketik nama wilayah baru..."
-                      className="mt-1.5 w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500/20"
-                    />
-                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Samsat</label>
                   <select
-                    value={samsatOptions.includes(formData.samsat) ? formData.samsat : '__custom__'}
+                    value={isCustomSamsat ? '__custom__' : (samsatOptions.includes(formData.samsat) ? formData.samsat : '__custom__')}
                     onChange={(e) => {
                       if (e.target.value === '__custom__') {
+                        setIsCustomSamsat(true);
                         setFormData({ ...formData, samsat: '' });
                       } else {
+                        setIsCustomSamsat(false);
                         setFormData({ ...formData, samsat: e.target.value });
                       }
                     }}
@@ -330,9 +327,9 @@ const UserFormModal = ({ isOpen, onClose, onSuccess, userToEdit = null }) => {
                         {s}
                       </option>
                     ))}
-                    <option value="__custom__">+ Tambah Samsat Lainnya...</option>
+                    <option value="__custom__">+ Tambah Samsat Baru...</option>
                   </select>
-                  {!samsatOptions.includes(formData.samsat) && (
+                  {(isCustomSamsat || !samsatOptions.includes(formData.samsat)) && (
                     <input
                       type="text"
                       value={formData.samsat}

@@ -54,7 +54,7 @@ export const DrawerDetailPerusahaan = ({ isOpen, mitraData, onClose }) => {
   let recommendation = { text: '', color: '' };
   if (isComplete) {
     if (totalScore >= 20) {
-      recommendation = { text: 'Sangat Baik - PT Jasa Raharja tetap harus bekerja sama dengan mitra ini.', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      recommendation = { text: 'Sangat Baik - Mitra sangat direkomendasikan untuk dipertahankan dan dilanjutkan kerja samanya.', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
     } else if (totalScore >= 15) {
       recommendation = { text: 'Cukup Baik - Perlu evaluasi bersama untuk peningkatan kinerja.', color: 'bg-amber-50 text-amber-700 border-amber-200' };
     } else {

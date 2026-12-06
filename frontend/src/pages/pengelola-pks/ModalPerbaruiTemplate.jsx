@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, FileText, Upload, Info } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { formatTanggalIndonesia } from '../../utils/dateHelper';
 
 export const ModalPerbaruiTemplate = ({ isOpen, templateData, onClose, onSuccess }) => {
   const { user } = useAuth();
@@ -101,7 +102,7 @@ export const ModalPerbaruiTemplate = ({ isOpen, templateData, onClose, onSuccess
 
             <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TANGGAL UNGGAH AWAL</p>
-              <p className="font-bold text-slate-800 mt-0.5">{data.created_at ? new Date(data.created_at).toLocaleDateString('id-ID') : '-'}</p>
+              <p className="font-bold text-slate-800 mt-0.5">{formatTanggalIndonesia(data.created_at)}</p>
             </div>
 
             <div>
@@ -114,8 +115,8 @@ export const ModalPerbaruiTemplate = ({ isOpen, templateData, onClose, onSuccess
             {data.pengubah && (
               <div className="col-span-2 pt-2 border-t border-blue-200/60 mt-1">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TERAKHIR DIPERBARUI OLEH</p>
-                <p className="font-bold text-emerald-700 mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis" title={`${data.pengubah.nama} (${(data.pengubah.role || '').replace('_', ' ').toUpperCase()}) - ${new Date(data.updated_at).toLocaleDateString('id-ID')}`}>
-                  {data.pengubah.nama} ({(data.pengubah.role || '').replace('_', ' ').toUpperCase()}) pada {new Date(data.updated_at).toLocaleDateString('id-ID')}
+                <p className="font-bold text-emerald-700 mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis" title={`${data.pengubah.nama} (${(data.pengubah.role || '').replace('_', ' ').toUpperCase()}) - ${formatTanggalIndonesia(data.updated_at)}`}>
+                  {data.pengubah.nama} ({(data.pengubah.role || '').replace('_', ' ').toUpperCase()}) pada {formatTanggalIndonesia(data.updated_at)}
                 </p>
               </div>
             )}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Lock, AlertCircle, Building2, Calendar, User } from 'lucide-react';
+import { formatTanggalIndonesia } from '../utils/dateHelper';
 
 export const PartialDataCard = ({ pks }) => {
   return (
@@ -32,7 +33,7 @@ export const PartialDataCard = ({ pks }) => {
           <span className="font-semibold text-slate-400 block text-[11px] uppercase">Rencana Masa Berlaku</span>
           <span className="font-bold text-slate-900 flex items-center mt-1">
             <Calendar className="w-4 h-4 mr-1 text-slate-500" />
-            {pks.tanggalMulai ? new Date(pks.tanggalMulai).toLocaleDateString('id-ID') : '-'} s/d {pks.tanggalBerakhir ? new Date(pks.tanggalBerakhir).toLocaleDateString('id-ID') : '-'}
+            {formatTanggalIndonesia(pks.tanggalMulai)} s/d {formatTanggalIndonesia(pks.tanggalBerakhir)}
           </span>
         </div>
       </div>
