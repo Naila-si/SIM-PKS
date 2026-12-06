@@ -5,10 +5,11 @@ import { ModalTambahAdendum } from './ModalTambahAdendum';
 import { ModalDetailAdendum } from './ModalDetailAdendum';
 import { ModalHapusAdendum } from './ModalHapusAdendum';
 import { ModalUbahAdendum } from './ModalUbahAdendum';
+import { ModalTambahPks } from './ModalTambahPks';
 import { DocumentUploadModal } from '../components/DocumentUploadModal';
 import {
   X, FileText, Building2, Calendar, Clock, User, CheckCircle2,
-  AlertTriangle, Plus, ShieldCheck, Info, Download, Edit3, Eye, Ban, Upload
+  AlertTriangle, Plus, ShieldCheck, Info, Download, Edit3, Eye, Ban, Upload, RefreshCw
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
@@ -34,6 +35,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
   const [editingAdendum, setEditingAdendum] = useState(null);
   const [deletingAdendum, setDeletingAdendum] = useState(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [renewingPks, setRenewingPks] = useState(null);
 
   // Custom Professional Dialog State
   const [dialog, setDialog] = useState({
@@ -250,6 +252,9 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
   const canShowDrafDisetujui = !isDihentikan && isPengelolaOrAdmin && statusPers === 'Disetujui Pimpinan';
 
   const canShowUploadFinal = !isDihentikan && isPengelolaOrAdmin && isDisetujui;
+  const canShowPerpanjang = isPetugas && !isDihentikan && (
+    isDisetujui || ['Aktif', 'Segera Berakhir', 'Berakhir'].includes(data.status_pks || data.statusPks)
+  );
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans">
@@ -312,6 +317,18 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
           </div>
 
           <div className="flex items-center space-x-3">
+            {/* Action Perpanjang PKS untuk Petugas JR */}
+            {canShowPerpanjang && (
+              <button
+                type="button"
+                onClick={() => setRenewingPks(data)}
+                className="px-4 py-2 bg-[#00529C] hover:bg-[#003E75] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                Perpanjang PKS
+              </button>
+            )}
+
             {/* Action Edit untuk Petugas jika Revisi atau Draft */}
             {canShowEditDraf && onEditClick && (
               <button
@@ -994,6 +1011,16 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
         description="Unggah dokumen scan hasil tanda tangan basah (format PDF maks. 10MB) untuk melengkapi berkas PKS."
         accept=".pdf"
         maxMB={10}
+      />
+      <ModalTambahPks
+        isOpen={Boolean(renewingPks)}
+        renewFromPks={renewingPks}
+        onClose={() => setRenewingPks(null)}
+        onSuccess={() => {
+          setRenewingPks(null);
+          if (onSuccess) onSuccess();
+          onClose();
+        }}
       />
     </div>
   );

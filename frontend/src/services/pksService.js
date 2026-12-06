@@ -129,6 +129,13 @@ export const pksService = {
         body: JSON.stringify(data)
       });
       const newPks = await res.json();
+      if (!res.ok) {
+        return {
+          success: false,
+          message: newPks?.message || 'Gagal menyimpan draf PKS.',
+          errors: newPks?.errors,
+        };
+      }
       return { success: true, data: newPks };
     } catch (err) {
       return { success: false, message: 'Gagal' };

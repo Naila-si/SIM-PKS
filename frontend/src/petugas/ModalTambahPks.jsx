@@ -3,7 +3,9 @@ import { pksService } from '../services/pksService';
 import { mitraService } from '../services/mitraService';
 import { X, Search, Plus, Info, FileText, Check, AlertCircle } from 'lucide-react';
 
-export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
+export const ModalTambahPks = ({ isOpen, onClose, onSuccess, renewFromPks = null }) => {
+  const isRenewal = Boolean(renewFromPks);
+
   // Form State - Section 1: Informasi PKS
   const [bidang, setBidang] = useState('');
   const [jenisPKS, setJenisPKS] = useState('');
@@ -29,9 +31,38 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Fetch Mitra List saat modal dibuka
+  // Fetch Mitra List saat modal dibuka & prefill otomatis jika mode Perpanjang PKS
   useEffect(() => {
     if (isOpen) {
+      if (renewFromPks) {
+        const rawBidang = (renewFromPks.bidang || '').toLowerCase();
+        const normalizedBidang = (rawBidang.includes('iw') || rawBidang.includes('iuran'))
+          ? 'IW'
+          : (rawBidang.includes('sw') || rawBidang.includes('sumbangan'))
+            ? 'SW'
+            : rawBidang.includes('pelayanan')
+              ? 'Pelayanan'
+              : (renewFromPks.bidang || '');
+
+        const m = renewFromPks.mitra || {};
+        const mId = renewFromPks.mitra_id || renewFromPks.mitraId || m.mitra_id || m.mitraId || m.id || '';
+
+        setBidang(normalizedBidang);
+        setJenisPKS(renewFromPks.jenis_pks || renewFromPks.jenisPKS || '');
+        setJudulPKS(renewFromPks.ringkasan_pks || renewFromPks.ringkasanPks || renewFromPks.judul_pks || '');
+        setTanggalMulai('');
+        setTanggalBerakhir('');
+        setSelectedMitraId(mId ? String(mId) : '');
+        setNamaPerusahaan(m.nama_mitra || m.namaPerusahaan || renewFromPks.perusahaan || '');
+        setAlamat(m.alamat_mitra || m.alamat || '');
+        setPenanggungJawab(m.nama_pengelola || m.penanggungJawab || '');
+        setJabatan(m.jabatan || '');
+        setTelepon(m.no_hp_pengelola || m.kontak || m.telepon || '');
+        setEmail(m.email_pengelola || m.email || '');
+        setIsManualMitra(false);
+        setErrorMsg('');
+      }
+
       const fetchMitra = async () => {
         setLoadingMitra(true);
         try {
@@ -51,7 +82,7 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
       };
       fetchMitra();
     }
-  }, [isOpen]);
+  }, [isOpen, renewFromPks]);
 
   // Handler Perubahan Bidang -> Otomatis atur Jenis PKS
   const handleBidangChange = (newBidang) => {
@@ -154,12 +185,17 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
       }
 
       const payload = {
+        mitra_id: finalMitraId,
         mitraId: finalMitraId,
         bidang,
+        jenis_pks: jenisPKS || 'Kerja Sama Operasional',
         jenisPKS: jenisPKS || 'Kerja Sama Operasional',
+        ringkasan_pks: judulPKS || `PKS ${bidang} - ${namaPerusahaan}`,
         ruangLingkup: judulPKS || `PKS ${bidang} - ${namaPerusahaan}`,
         judulPKS: judulPKS || `PKS ${bidang} - ${namaPerusahaan}`,
+        tanggal_mulai: tanggalMulai,
         tanggalMulai,
+        tanggal_berakhir: tanggalBerakhir,
         tanggalBerakhir,
         alamatMitra: alamat,
         penanggungJawabMitra: penanggungJawab,
@@ -192,9 +228,13 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
         {/* STICKY HEADER MODAL */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between shrink-0 bg-white z-10">
           <div>
-            <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">Tambah PKS</h2>
+            <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">
+              {isRenewal ? 'Perpanjang PKS (Buat Draf Baru)' : 'Tambah PKS'}
+            </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Lengkapi informasi PKS untuk membuat draft dokumen secara otomatis.
+              {isRenewal
+                ? 'Data PKS sebelumnya telah terisi otomatis. Silakan tentukan periode berlaku yang baru.'
+                : 'Lengkapi informasi PKS untuk membuat draft dokumen secara otomatis.'}
             </p>
           </div>
           <button
@@ -216,6 +256,15 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
               </div>
             )}
 
+            {isRenewal && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start space-x-2.5 leading-relaxed">
+                <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>
+                  Memperpanjang PKS <strong>{renewFromPks.nomor_pks || renewFromPks.nomorPKS || `#${renewFromPks.pks_id || renewFromPks.pksId}`}</strong>. Data PKS lama tetap tersimpan dan tidak akan diubah.
+                </span>
+              </div>
+            )}
+
             {/* ================= SECTION 1: INFORMASI PKS ================= */}
             <div className="space-y-4">
               <div className="flex items-center space-x-2">
@@ -232,9 +281,14 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Bidang *</label>
                   <select
                     required
+                    disabled={isRenewal}
                     value={bidang}
                     onChange={(e) => handleBidangChange(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                    className={`w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 font-medium outline-none ${
+                      isRenewal
+                        ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                        : 'bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                    }`}
                   >
                     <option value="">Pilih Bidang</option>
                     <option value="IW">IW (Iuran Wajib)</option>
@@ -243,12 +297,20 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                   </select>
                 </div>
 
-                {/* Jenis PKS (Aktif hanya untuk IW) */}
+                {/* Jenis PKS (Aktif hanya untuk IW saat tambah baru; terkunci saat perpanjangan) */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Jenis PKS {isIwActive && '*'}
+                    Jenis PKS {(isIwActive || isRenewal) && '*'}
                   </label>
-                  {isIwActive ? (
+                  {isRenewal ? (
+                    <select
+                      disabled
+                      value={jenisPKS}
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-medium cursor-not-allowed outline-none"
+                    >
+                      <option value={jenisPKS}>{jenisPKS || 'Kerja Sama Operasional'}</option>
+                    </select>
+                  ) : isIwActive ? (
                     <select
                       required
                       value={jenisPKS}
@@ -256,9 +318,11 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                       className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-blue-300 bg-white text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500/20 outline-none"
                     >
                       <option value="">Pilih Jenis PKS</option>
-                      <option value="IWKL Borongan">IWKL Borongan</option>
-                      <option value="IWKL Manifest">IWKL Manifest</option>
+                      <option value="Angkutan Sewa Khusus">Angkutan Sewa Khusus</option>
                       <option value="IWKBU">IWKBU</option>
+                      <option value="IWKL Borongan">IWKL Borongan</option>
+                      <option value="IWKL Kupon">IWKL Kupon</option>
+                      <option value="IWKL Manifest">IWKL Manifest</option>
                     </select>
                   ) : (
                     <select
@@ -281,10 +345,15 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                 </label>
                 <input
                   type="text"
+                  disabled={isRenewal}
                   placeholder="Contoh: Kerja Sama Layanan Perawatan Korban Laka RS Medika..."
                   value={judulPKS}
                   onChange={(e) => setJudulPKS(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                  className={`w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 outline-none ${
+                    isRenewal
+                      ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                      : 'bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                  }`}
                 />
               </div>
 
@@ -344,12 +413,17 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                   <div className="relative flex-1">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <select
+                      disabled={isRenewal}
                       value={selectedMitraId}
                       onChange={(e) => {
                         setIsManualMitra(false);
                         handleSelectMitra(e.target.value);
                       }}
-                      className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                      className={`w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 font-medium outline-none ${
+                        isRenewal
+                          ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                          : 'bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                      }`}
                     >
                       <option value="">Cari mitra dari database...</option>
                       {mitraList.map((m) => {
@@ -363,23 +437,25 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                     </select>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsManualMitra(true);
-                      setSelectedMitraId('');
-                      setNamaPerusahaan('');
-                      setAlamat('');
-                      setPenanggungJawab('');
-                      setJabatan('');
-                      setTelepon('');
-                      setEmail('');
-                    }}
-                    className="inline-flex items-center justify-center px-4 py-2.5 border border-blue-300 text-blue-700 hover:bg-blue-50 text-xs font-semibold rounded-xl transition-all shrink-0 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 mr-1" />
-                    Tambah Data Mitra
-                  </button>
+                  {!isRenewal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsManualMitra(true);
+                        setSelectedMitraId('');
+                        setNamaPerusahaan('');
+                        setAlamat('');
+                        setPenanggungJawab('');
+                        setJabatan('');
+                        setTelepon('');
+                        setEmail('');
+                      }}
+                      className="inline-flex items-center justify-center px-4 py-2.5 border border-blue-300 text-blue-700 hover:bg-blue-50 text-xs font-semibold rounded-xl transition-all shrink-0 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" />
+                      Tambah Data Mitra
+                    </button>
+                  )}
                 </div>
 
                 {/* Input Manual Nama Perusahaan (jika mode manual aktif atau nama belum terisi) */}
@@ -400,10 +476,15 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Alamat</label>
                 <textarea
                   rows="2"
+                  disabled={isRenewal}
                   placeholder="Masukkan alamat lengkap sesuai domisili mitra..."
                   value={alamat}
                   onChange={(e) => setAlamat(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                  className={`w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 outline-none ${
+                    isRenewal
+                      ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                      : 'bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                  }`}
                 />
               </div>
 
@@ -415,10 +496,15 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                   </label>
                   <input
                     type="text"
+                    disabled={isRenewal}
                     placeholder="Nama Lengkap"
                     value={penanggungJawab}
                     onChange={(e) => setPenanggungJawab(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                    className={`w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 outline-none ${
+                      isRenewal
+                        ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                        : 'bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                    }`}
                   />
                 </div>
 
@@ -426,10 +512,15 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Jabatan</label>
                   <input
                     type="text"
+                    disabled={isRenewal}
                     placeholder="Contoh: Direktur Utama"
                     value={jabatan}
                     onChange={(e) => setJabatan(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                    className={`w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 outline-none ${
+                      isRenewal
+                        ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                        : 'bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                    }`}
                   />
                 </div>
               </div>
@@ -442,10 +533,15 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                   </label>
                   <input
                     type="text"
+                    disabled={isRenewal}
                     placeholder="0812xxxx"
                     value={telepon}
                     onChange={(e) => setTelepon(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                    className={`w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 outline-none ${
+                      isRenewal
+                        ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                        : 'bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                    }`}
                   />
                 </div>
 
@@ -453,10 +549,15 @@ export const ModalTambahPks = ({ isOpen, onClose, onSuccess }) => {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
                   <input
                     type="email"
+                    disabled={isRenewal}
                     placeholder="example@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                    className={`w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 outline-none ${
+                      isRenewal
+                        ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
+                        : 'bg-slate-50 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+                    }`}
                   />
                 </div>
               </div>
