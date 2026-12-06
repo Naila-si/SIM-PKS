@@ -78,6 +78,14 @@ export const ManajemenPksPage = () => {
           };
 
           validData = pksRes.data.filter(item => matchesBidang(item.bidang, user?.bidang));
+        } else if (userRole === 'petugas_jr' || userRole === 'petugas') {
+          const currentUserId = user?.pengguna_id || user?.penggunaId || user?.id;
+          validData = currentUserId
+            ? pksRes.data.filter(item => {
+                const creatorId = item.pengguna_id || item.penggunaId || item.pengguna?.pengguna_id || item.pengguna?.penggunaId || item.pengguna?.id;
+                return String(creatorId) === String(currentUserId);
+              })
+            : [];
         }
 
         setPksList(validData);

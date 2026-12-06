@@ -44,11 +44,13 @@ export const NotificationProvider = ({ children }) => {
 
       const notifs = [];
       const now = new Date();
-      const userRole = user?.role || '';
+      const userRole = (user?.role || '').toLowerCase();
       const userBidang = user?.bidang || '';
+      const isPetugas = ['petugas_jr', 'petugas'].includes(userRole);
+      const currentUserId = user?.pengguna_id || user?.penggunaId || user?.id;
 
       const isBidangMatch = (targetBidang) => {
-        if (!userBidang || ['admin_utama', 'admin', 'kabag', 'pimpinan'].includes(userRole.toLowerCase())) {
+        if (isPetugas || !userBidang || ['admin_utama', 'admin', 'kabag', 'pimpinan'].includes(userRole)) {
           return true;
         }
         const u = userBidang.toLowerCase();
@@ -122,6 +124,12 @@ export const NotificationProvider = ({ children }) => {
         const statusPks = pks.statusPks || pks.status_pks || '';
         const tglBerakhir = pks.tanggalBerakhir || pks.tanggal_berakhir;
 
+        // Filter pembuat untuk Petugas (hanya PKS buatannya sendiri, lintas bidang)
+        if (isPetugas && currentUserId) {
+          const pksCreatorId = pks.pengguna_id || pks.penggunaId || pks.pengguna?.pengguna_id || pks.pengguna?.penggunaId || pks.pengguna?.id;
+          if (String(pksCreatorId) !== String(currentUserId)) return;
+        }
+
         // Filter bidang untuk Pengelola (jika memiliki bidang khusus). Admin, Pimpinan, Kabag melihat semua.
         if (!isBidangMatch(bidang)) return;
 
@@ -154,6 +162,11 @@ export const NotificationProvider = ({ children }) => {
         const tglBerakhir = ad.tanggal_berakhir_baru || ad.tanggalBerakhirBaru || ad.tanggalBerakhir || ad.tanggal_berakhir;
         const status = ad.statusPersetujuan || ad.status_persetujuan || '';
         const statusAdendum = ad.statusAdendum || ad.status_adendum || '';
+
+        if (isPetugas && currentUserId) {
+          const adCreatorId = ad.pembuat_id || ad.pengguna_id || ad.penggunaId || ad.pembuat?.pengguna_id || ad.pembuat?.penggunaId || pksDoc?.pengguna_id || pksDoc?.penggunaId;
+          if (String(adCreatorId) !== String(currentUserId)) return;
+        }
 
         if (!isBidangMatch(docBidang)) return;
         if (statusAdendum === 'Tidak Dilanjutkan') return;

@@ -54,7 +54,7 @@ export const PersetujuanPksPage = () => {
 
   // Role Checks
   const role = user?.role?.toLowerCase() || '';
-  const isPetugas = role === 'petugas_jr';
+  const isPetugas = role === 'petugas_jr' || role === 'petugas';
   const isPengelola = role === 'pengelola_pks' || role === 'pengelola';
   const isAdmin = role === 'admin_utama' || role === 'admin';
   const isPengelolaOrAdmin = isPengelola || isAdmin;
@@ -124,7 +124,12 @@ export const PersetujuanPksPage = () => {
         });
       }
 
-      setPksList(items);
+      const currentUserId = user?.pengguna_id || user?.penggunaId || user?.id;
+      const visibleItems = isPetugas && currentUserId
+        ? items.filter(item => String(item.pembuat_id) === String(currentUserId))
+        : items;
+
+      setPksList(visibleItems);
     } catch (err) {
       console.error(err);
       setPksList([]);
