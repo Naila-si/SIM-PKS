@@ -24,6 +24,7 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
   const isPimpinan = user?.role === 'pimpinan';
 
   const [loading, setLoading] = useState(false);
+  const [downloadingAction, setDownloadingAction] = useState(null);
   const [pks, setPks] = useState(null);
   const [adendumList, setAdendumList] = useState([]);
 
@@ -107,35 +108,35 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
   };
 
   const handleDownloadDraft = async () => {
-    setLoading(true);
+    setDownloadingAction('draft');
     try {
       await pksService.downloadDraftFile(pksId, `Draf_PKS_${pksId}.docx`);
     } catch (err) {
       showDialog('info', 'Gagal', 'Gagal mengunduh dokumen draf.');
     } finally {
-      setLoading(false);
+      setDownloadingAction(null);
     }
   };
 
   const handleDownloadSuratPenghentian = async () => {
-    setLoading(true);
+    setDownloadingAction('surat');
     try {
       await pksService.downloadSuratPenghentian(pksId, `Surat_Penghentian_PKS_${pksId}.pdf`);
     } catch (err) {
       showDialog('info', 'Gagal', err.message || 'Gagal mengunduh surat pernyataan penghentian.');
     } finally {
-      setLoading(false);
+      setDownloadingAction(null);
     }
   };
 
   const handlePreviewSuratPenghentian = async () => {
-    setLoading(true);
+    setDownloadingAction('preview-surat');
     try {
       await pksService.previewSuratPenghentian(pksId);
     } catch (err) {
       showDialog('info', 'Gagal', err.message || 'Gagal membuka pratinjau surat pernyataan penghentian.');
     } finally {
-      setLoading(false);
+      setDownloadingAction(null);
     }
   };
 
@@ -160,13 +161,13 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
   };
 
   const handleDownloadFinal = async () => {
-    setLoading(true);
+    setDownloadingAction('final');
     try {
       await pksService.downloadFinalFile(pksId, `Dokumen_Final_PKS_${pksId}.pdf`);
     } catch (err) {
       showDialog('info', 'Gagal', err.message || 'Gagal mengunduh dokumen final PKS.');
     } finally {
-      setLoading(false);
+      setDownloadingAction(null);
     }
   };
 
@@ -415,20 +416,20 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                       <button
                         type="button"
                         onClick={handlePreviewSuratPenghentian}
-                        disabled={loading}
+                        disabled={downloadingAction === 'preview-surat'}
                         className="inline-flex items-center px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                       >
                         <Eye className="w-3.5 h-3.5 mr-1.5" />
-                        Pratinjau Surat
+                        {downloadingAction === 'preview-surat' ? 'Membuka...' : 'Pratinjau Surat'}
                       </button>
                       <button
                         type="button"
                         onClick={handleDownloadSuratPenghentian}
-                        disabled={loading}
+                        disabled={downloadingAction === 'surat'}
                         className="inline-flex items-center px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                       >
                         <Download className="w-3.5 h-3.5 mr-1.5" />
-                        Unduh Surat (.pdf)
+                        {downloadingAction === 'surat' ? 'Mengunduh...' : 'Unduh Surat (.pdf)'}
                       </button>
                     </div>
                   )}
@@ -546,11 +547,11 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                   </div>
                   <button
                     type="button"
-                    disabled={loading}
+                    disabled={downloadingAction === 'draft'}
                     onClick={handleDownloadDraft}
                     className="w-full px-3 py-1.5 border border-blue-200 text-blue-700 font-bold rounded-xl hover:bg-blue-50 text-xs flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
                   >
-                    <Download className="w-3.5 h-3.5 mr-1" /> Unduh Draf (.docx)
+                    <Download className="w-3.5 h-3.5 mr-1" /> {downloadingAction === 'draft' ? 'Mengunduh...' : 'Unduh Draf (.docx)'}
                   </button>
                 </div>
 
@@ -573,11 +574,11 @@ export const ModalDetailPks = ({ isOpen, pksId, onClose, onEditClick, onSuccess 
                     <div className="space-y-2">
                       <button
                         type="button"
-                        disabled={loading}
+                        disabled={downloadingAction === 'final'}
                         onClick={handleDownloadFinal}
                         className="w-full px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
                       >
-                        <Download className="w-3.5 h-3.5 mr-1" /> Unduh Dokumen Final
+                        <Download className="w-3.5 h-3.5 mr-1" /> {downloadingAction === 'final' ? 'Mengunduh...' : 'Unduh Dokumen Final'}
                       </button>
                       {canShowUploadFinal && (
                         <button
