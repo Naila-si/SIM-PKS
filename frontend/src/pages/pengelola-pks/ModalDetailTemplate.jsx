@@ -4,11 +4,14 @@ import { X, FileText, Eye, Download, Code2, Clock, RotateCcw } from 'lucide-reac
 import { useToast } from '../../context/ToastContext';
 
 const TAG_TABLE_DATA = [
-  { tag: '{{nomor_pks}}', ket: 'Nomor PKS' },
-  { tag: '{{nama_perusahaan}}', ket: 'Nama Perusahaan' },
-  { tag: '{{alamat}}', ket: 'Alamat' },
-  { tag: '{{tanggal_mulai}}', ket: 'Tanggal Mulai PKS' },
-  { tag: '{{tanggal_berakhir}}', ket: 'Tanggal Berakhir PKS' },
+  { tag: '${nama_mitra}', ket: 'Nama Mitra / Perusahaan' },
+  { tag: '${alamat_mitra}', ket: 'Alamat Mitra' },
+  { tag: '${nama_pengelola}', ket: 'Nama Penanggung Jawab / Pengelola' },
+  { tag: '${jabatan_pengelola}', ket: 'Jabatan Penanggung Jawab' },
+  { tag: '${kontak_pengelola}', ket: 'Kontak / No. HP Pengelola' },
+  { tag: '${tanggal_mulai}', ket: 'Tanggal Mulai PKS' },
+  { tag: '${tanggal_berakhir}', ket: 'Tanggal Berakhir PKS' },
+  { tag: '${nama_pimpinan}', ket: 'Nama Pimpinan Kanwil' },
 ];
 
 const VERSION_HISTORY_DATA = [

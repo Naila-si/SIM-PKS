@@ -186,30 +186,4 @@ class MitraController extends Controller
 
         return response()->json($mitra);
     }
-
-    public function destroy(Request $request, $id)
-    {
-        $authUser = $request->user();
-        if ($authUser && !in_array(strtolower($authUser->role), ['admin_utama', 'admin', 'pengelola_pks', 'pengelola'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda tidak memiliki wewenang untuk menghapus data mitra/perusahaan.'
-            ], 403);
-        }
-
-        $mitra = Mitra::find($id);
-        if (!$mitra) return response()->json(['message' => 'Mitra tidak ditemukan'], 404);
-
-        // BUG-02: Cegah penghapusan mitra jika masih memiliki dokumen PKS terkait
-        if ($mitra->pksDocuments()->exists()) {
-            $count = $mitra->pksDocuments()->count();
-            return response()->json([
-                'success' => false,
-                'message' => "Mitra {$mitra->nama_mitra} tidak dapat dihapus karena masih memiliki {$count} dokumen PKS terkait. Hapus atau alihkan dokumen PKS terlebih dahulu."
-            ], 422);
-        }
-
-        $mitra->delete();
-        return response()->json(['success' => true, 'message' => 'Mitra berhasil dihapus']);
-    }
 }

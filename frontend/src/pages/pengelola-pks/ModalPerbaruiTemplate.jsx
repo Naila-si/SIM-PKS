@@ -150,7 +150,7 @@ export const ModalPerbaruiTemplate = ({ isOpen, templateData, onClose, onSuccess
           <div className="p-3.5 rounded-xl bg-[#EEF4FF] border border-blue-200 text-blue-900 text-xs flex items-start space-x-2 leading-relaxed">
             <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
             <span>
-              Pastikan placeholder seperti <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"{{nomor_pks}}"}</span>, <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"{{nama_perusahaan}}"}</span>, dan <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"{{alamat}}"}</span> sudah sesuai dalam dokumen baru.
+              Pastikan placeholder seperti <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"${nama_mitra}"}</span>, <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"${alamat_mitra}"}</span>, <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"${tanggal_mulai}"}</span>, <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"${tanggal_berakhir}"}</span>, dan <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 font-bold text-blue-700">{"${nama_pimpinan}"}</span> sudah sesuai dalam dokumen baru.
             </span>
           </div>
 

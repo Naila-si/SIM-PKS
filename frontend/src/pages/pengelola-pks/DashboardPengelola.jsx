@@ -620,7 +620,7 @@ export const DashboardPengelola = () => {
                 Template Klausul Dokumen ({userBidang})
               </h3>
             </div>
-            <Link to="/pengelola-pks/templates" className="text-[11px] font-bold text-blue-600 hover:text-blue-800">
+            <Link to="/templates" className="text-[11px] font-bold text-blue-600 hover:text-blue-800">
               Kelola Template
             </Link>
           </div>
@@ -659,7 +659,7 @@ export const DashboardPengelola = () => {
 
           <div className="pt-2">
             <Link
-              to="/pengelola-pks/templates"
+              to="/templates"
               className="w-full inline-flex items-center justify-center px-4 py-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 text-[#00529C] text-xs font-bold rounded-xl transition-all"
             >
               Unggah / Perbarui Template {userBidang} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />

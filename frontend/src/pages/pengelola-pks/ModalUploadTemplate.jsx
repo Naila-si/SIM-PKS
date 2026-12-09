@@ -4,15 +4,14 @@ import { X, Upload, Copy, Check, Info, FileText } from 'lucide-react';
 import { FileDropzone } from '../../components/FileDropzone';
 
 const PLACEHOLDERS = [
-  '{{nomor_pks}}',
-  '{{nama_perusahaan}}',
-  '{{alamat}}',
-  '{{nama_penanggung_jawab}}',
-  '{{jabatan}}',
-  '{{nomor_telepon}}',
-  '{{email}}',
-  '{{tanggal_mulai}}',
-  '{{tanggal_berakhir}}',
+  '${nama_mitra}',
+  '${alamat_mitra}',
+  '${nama_pengelola}',
+  '${jabatan_pengelola}',
+  '${kontak_pengelola}',
+  '${tanggal_mulai}',
+  '${tanggal_berakhir}',
+  '${nama_pimpinan}',
 ];
 
 export const ModalUploadTemplate = ({ isOpen, onClose, onSuccess }) => {

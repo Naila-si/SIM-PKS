@@ -60,7 +60,7 @@ Route::middleware('auth.simpks')->group(function () {
     });
 
     // --- MITRA (PARTNERS) ---
-    Route::apiResource('mitra', MitraController::class);
+    Route::apiResource('mitra', MitraController::class)->except(['destroy']);
 
     // --- TEMPLATE PKS (RBAC: Pengelolaan Khusus Admin Utama & Pengelola PKS - SEC-RBAC-02) ---
     Route::get('pks-templates', [PksTemplateController::class, 'index']);
@@ -85,8 +85,8 @@ Route::middleware('auth.simpks')->group(function () {
     Route::post('pks-documents/{id}/upload-final', [PksDocumentController::class, 'uploadFinal']);
     Route::get('pks/{id}/download-final', [PksDocumentController::class, 'downloadFinal']);
     Route::get('pks-documents/{id}/download-final', [PksDocumentController::class, 'downloadFinal']);
-    Route::apiResource('pks-documents', PksDocumentController::class);
-    Route::apiResource('pks', PksDocumentController::class);
+    Route::apiResource('pks-documents', PksDocumentController::class)->except(['destroy']);
+    Route::apiResource('pks', PksDocumentController::class)->except(['destroy']);
 
     // --- RIWAYAT PERSETUJUAN PKS ---
     Route::post('pks-approvals', [PksApprovalController::class, 'store']);

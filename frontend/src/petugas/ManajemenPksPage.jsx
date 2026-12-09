@@ -541,13 +541,13 @@ export const ManajemenPksPage = () => {
                               {(() => {
                                 const creatorId = item.pengguna?.penggunaId || item.penggunaId;
                                 const isCreator = user?.penggunaId === creatorId;
+                                const statusPksLower = (item.status_pks || item.statusPks || 'Draf').toLowerCase();
+                                const isDihentikan = ['tidak dilanjutkan', 'dihentikan'].includes(statusPksLower);
                                 const statusPers = (item.status_persetujuan || item.statusPersetujuan || 'Draf').toLowerCase();
                                 const isDraft = ['draft', 'draf'].includes(statusPers);
-                                const isMenunggu = statusPers === 'menunggu penyerahan';
                                 
                                 const role = user?.role;
                                 const isPetugas = ['petugas', 'petugas_jr'].includes(role);
-                                const isPengelolaOrAdmin = ['pengelola_pks', 'admin_utama', 'admin', 'pengelola'].includes(role);
                                 
                                 // Cek apakah PKS sedang memiliki adendum dalam proses persetujuan
                                 const adendums = Array.isArray(item.adendums) ? item.adendums : [];
@@ -556,14 +556,9 @@ export const ManajemenPksPage = () => {
                                   return !['disetujui', 'selesai', 'draf adendum disetujui'].includes(adStatus);
                                 });
 
-                                // Petugas hanya bisa edit draf miliknya atau saat Revisi
-                                // Pengelola/Admin hanya bisa edit setelah PKS Disetujui (Final)
-                                // Namun jika ada adendum yang sedang berjalan, PKS tidak boleh diedit
-                                const isDisetujui = statusPers === 'disetujui';
-                                const canEdit = !hasPendingAdendum && (
-                                  (isPetugas && isCreator && (isDraft || statusPers.includes('revisi'))) || 
-                                  (isPengelolaOrAdmin && isDisetujui)
-                                );
+                                // Data PKS hanya dapat diubah oleh Petugas pembuat saat berstatus Draf atau Revisi
+                                // dan tidak sedang dihentikan atau memiliki adendum berjalan
+                                const canEdit = !isDihentikan && !hasPendingAdendum && isPetugas && isCreator && (isDraft || statusPers.includes('revisi'));
 
                                 if (!canEdit) return null;
                                 return (

@@ -31,8 +31,8 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, [token]);
 
-  const login = async (email, password) => {
-    const res = await authService.login(email, password);
+  const login = async (email, password, rememberMe = false) => {
+    const res = await authService.login(email, password, rememberMe);
     if (res.success) {
       setToken(res.data.token);
       setUser(res.data.pengguna);

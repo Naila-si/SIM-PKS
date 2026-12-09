@@ -214,60 +214,6 @@ class PksDocumentController extends Controller
         return response()->json($doc->load('mitra'), 200);
     }
 
-    public function destroy(Request $request, $id)
-    {
-        $doc = PksDocument::find($id);
-        if (!$doc) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Dokumen PKS tidak ditemukan.'
-            ], 404);
-        }
-
-        $authUser = $request->user();
-        if ($authUser && !in_array($authUser->role, ['admin_utama', 'admin'])) {
-            if ($doc->pengguna_id && $doc->pengguna_id != $authUser->pengguna_id) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Anda tidak memiliki hak untuk menghapus dokumen PKS ini.'
-                ], 403);
-            }
-        }
-
-        $statusPers = strtolower($doc->status_persetujuan ?? 'draf');
-        if (!in_array($statusPers, ['draft', 'draf'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Hanya dokumen PKS berstatus Draf yang dapat dihapus.'
-            ], 422);
-        }
-
-        // Hapus berkas draf jika ada di private/public storage
-        if ($doc->url_berkas) {
-            $berkasPath = self::resolveSecureFilePath($doc->url_berkas);
-            if ($berkasPath && file_exists($berkasPath)) {
-                @unlink($berkasPath);
-            }
-        }
-
-        if ($doc->url_surat_penghentian) {
-            $suratPath = self::resolveSecureFilePath($doc->url_surat_penghentian);
-            if ($suratPath && file_exists($suratPath)) {
-                @unlink($suratPath);
-            }
-        }
-
-        // Hapus relasi adendum dan riwayat persetujuan
-        $doc->adendums()->delete();
-        $doc->riwayat_persetujuan()->delete();
-        $doc->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Dokumen PKS berhasil dihapus.'
-        ], 200);
-    }
-
     public function generateDocx(Request $request, $id)
     {
         $doc = PksDocument::with('mitra')->findOrFail($id);
